@@ -1,3 +1,6 @@
 [build]
-  publish = "."
-  command = ""
+  command = "rm -rf dist && mkdir dist && cp -r index.html sw.js manifest.webmanifest anteprima.jpg *.png hands vendor _headers dist/"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"

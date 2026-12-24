@@ -39,11 +39,15 @@ textarea.input-glass{min-height:96px;padding:10px 12px;resize:vertical;line-heig
 .check{display:flex;gap:10px;align-items:center;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--gold);flex:none}
 .elegant-btn.main{background:linear-gradient(#f3d08a,#d9a64c);color:#1b1407;border-color:transparent;font-weight:600}
-.act{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
-.act .elegant-btn{width:100%}
+.gift-way{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.gift-way h3{margin:0;font-size:18px;font-weight:600;color:var(--gold)}
+.gift-way .elegant-btn{width:100%;text-decoration:none;color:inherit}
+.gift-way .elegant-btn.main{color:#1b1407}
+.gift-way summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#050d09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Albero"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#050d09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Albero"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta property="og:type" content="website"><meta property="og:title" content="Un albero di Natale per te"><meta property="og:description" content="Tocca per accendere le luci."><meta property="og:url" content="https://albero-di-natale-3d.netlify.app/"><meta property="og:image" content="https://albero-di-natale-3d.netlify.app/anteprima.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<style>/* sugli schermi stretti i comandi stanno sopra il badge di Netlify */@media(max-width:820px){:root{--sb:calc(env(safe-area-inset-bottom,0px) + 46px)}}@media(min-width:821px){#webcam-wrapper{bottom:66px}}</style>
 </head>
 <body>
 
@@ -88,11 +92,11 @@ textarea.input-glass{min-height:96px;padding:10px 12px;resize:vertical;line-heig
 #browse-n{padding:8px 14px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #drop{position:fixed;inset:14px;z-index:20;display:grid;place-items:center;border:2px dashed var(--gold);border-radius:20px;background:rgba(5,16,11,.8);font-size:26px;pointer-events:none}
 @media(max-width:480px){#dock button{padding:3px 13px}#dock .add{padding:3px 11px}#btn-full,body:not(.gift) #btn-msg{display:none}}
-#webcam-wrapper{position:fixed;right:12px;bottom:16px;width:196px;padding:6px;z-index:4}
+#webcam-wrapper{position:fixed;right:12px;bottom:calc(16px + var(--sb));width:196px;padding:6px;z-index:4}
 #webcam-canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:11px;background:#000}
 #cam-status{font-size:14px;padding:6px 4px 2px;text-align:center}
-#toast{position:fixed;left:calc(var(--pad) + (100% - var(--pad))/2);transform:translateX(-50%);bottom:92px;padding:10px 16px;z-index:8;max-width:min(440px,calc(100% - 24px));text-align:center;background:#10241c}
-@media(max-width:900px){#webcam-wrapper{width:132px;bottom:84px}#cam-status{font-size:13px}#toast{bottom:210px}}
+#toast{position:fixed;left:calc(var(--pad) + (100% - var(--pad))/2);transform:translateX(-50%);bottom:calc(92px + var(--sb));padding:10px 16px;z-index:8;max-width:min(440px,calc(100% - 24px));text-align:center;background:#10241c}
+@media(max-width:900px){#webcam-wrapper{width:132px;bottom:calc(84px + var(--sb))}#cam-status{font-size:13px}#toast{bottom:calc(210px + var(--sb))}}
 </style>
 <button data-a class="elegant-btn ico ui maker" id="open-panel" aria-label="Apri le impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
 <div data-a id="top" class="ui">
@@ -145,9 +149,18 @@ textarea.input-glass{min-height:96px;padding:10px 12px;resize:vertical;line-heig
   <label class="check"><input type="checkbox" id="g-dark">Apri al buio e accendi con un tocco</label>
   <label class="check"><input type="checkbox" id="g-music">Fai partire la musica all'accensione</label>
   <button class="elegant-btn" id="g-try" style="width:100%">Guarda l'anteprima</button>
-  <div class="act"><div><button class="elegant-btn main" id="g-make">Crea il regalo</button><p class="note">Un solo file con foto, didascalie, dedica e musica. Chi lo riceve lo apre in un browser, con internet attivo.</p></div><div><button class="elegant-btn main" id="v-make">Crea il video</button><p class="note">Venti secondi in verticale, per WhatsApp e storie. Ci vuole qualche minuto: tieni aperta la pagina.</p></div></div>
+  <div class="gift-way" id="way-link"><h3>Un link</h3><p class="note">Il modo più semplice: si apre con un tocco su qualsiasi telefono o computer. Foto, dedica e musica vengono caricate cifrate, e le vede solo chi ha il link. Dura 60 giorni.</p>
+    <button class="elegant-btn main" id="l-make">Crea il link</button></div>
+  <div class="gift-way" id="way-site" hidden><h3>Un link</h3><p class="note">Il link si crea dal sito: qui la pagina non può caricare le foto.</p><a class="elegant-btn" href="https://albero-di-natale-3d.netlify.app" target="_blank" rel="noopener">Vai al sito</a></div>
+  <div class="gift-way"><h3>Un video</h3><p class="note">In verticale, con la musica: va bene per WhatsApp e storie.</p>
+    <div class="row"><label for="vdur">Durata</label><output id="vdur-o"></output><input type="range" id="vdur" min="15" max="60" step="5"></div>
+    <div class="row"><label for="vsec">Tempo per ogni foto</label><output id="vsec-o"></output><input type="range" id="vsec" min="2" max="8" step="0.5"></div>
+    <p class="note" id="v-note"></p>
+    <button class="elegant-btn main" id="v-make">Crea il video</button></div>
+  <details class="gift-way"><summary>Scarica come file, solo per computer</summary><p class="note">Un file da conservare e aprire con Chrome, Edge o Firefox su un computer, con internet attivo. Sui telefoni spesso non si apre: lì usa il link.</p>
+    <button class="elegant-btn" id="g-make">Scarica il file</button></details>
 </div></dialog>
-<dialog data-a class="sheet" id="result" aria-labelledby="rt"><div class="head"><span id="rt"></span><button class="elegant-btn" data-close>Chiudi</button></div><div class="in"><video id="out-video" controls playsinline hidden></video><p class="note" id="r-note"></p><button class="elegant-btn main" id="r-save" style="width:100%">Salva o condividi</button></div></dialog>
+<dialog data-a class="sheet" id="result" aria-labelledby="rt"><div class="head"><span id="rt"></span><button class="elegant-btn" data-close>Chiudi</button></div><div class="in"><video id="out-video" controls playsinline hidden></video><input class="input-glass" id="r-link" readonly hidden aria-label="Link del regalo"><p class="note" id="r-note"></p><div class="pair" id="r-pair" hidden><button class="elegant-btn" id="r-copy">Copia il link</button><a class="elegant-btn" id="r-open" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Aprilo</a></div><button class="elegant-btn main" id="r-save" style="width:100%">Salva o condividi</button></div></dialog>
 <div data-a id="drop" hidden>Lascia qui le foto</div>
 <div data-a id="webcam-wrapper" class="glass-panel" hidden><canvas id="webcam-canvas" width="320" height="240"></canvas><div id="cam-status" role="status"></div></div>
 <div data-a id="toast" class="glass-panel" role="status" hidden></div>
@@ -259,9 +272,11 @@ input[type=color]{width:100%;height:44px;padding:4px;border-radius:10px;border:1
 <div id="photo-grid"></div><p class="note" id="empty-note" style="padding:0 16px 10px"></p><div class="foot"><label class="elegant-btn">Aggiungi foto<input type="file" id="add-manager" accept="image/*" multiple aria-label="Aggiungi foto"></label><button class="elegant-btn btn-red" id="clear-all">Elimina tutte</button></div></dialog>
 
 <script data-a type="importmap">
-{"imports":{"three":"./vendor/npm/three@0.170.0/build/three.module.min.js","three/addons/":"./vendor/npm/three@0.170.0/examples/jsm/","mp4-muxer":"./vendor/npm/mp4-muxer@5.2.1/build/mp4-muxer.mjs"}}
+{"imports":{"three":"./vendor/npm/three@0.170.0/build/three.module.min.js","three/addons/":"./vendor/npm/three@0.170.0/examples/jsm/","mp4-muxer":"./vendor/npm/mp4-muxer@5.2.1/build/mp4-muxer.js"}}
 </script>
 <script data-a>
+if(/^#r=/.test(location.hash)){document.body.classList.add('gift','dark');document.getElementById('loader-text').textContent='Apro il regalo'}
+addEventListener('hashchange',()=>{if(/^#r=/.test(location.hash))location.reload()});
 // Se la libreria 3D non arriva (rete assente), lo si dice invece di girare a vuoto
 window.addEventListener('error',e=>{if(!window.__ready&&e.target&&e.target.tagName==='SCRIPT')fail()},true);
 function fail(t){document.querySelector('.spinner').hidden=true;document.getElementById('loader-text').textContent=t||"Non riesco a caricare la libreria 3D. Controlla la connessione e ricarica la pagina."}
@@ -282,7 +297,21 @@ const $=id=>document.getElementById(id), rnd=(a=1,b=0)=>b+Math.random()*(a-b), c
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches, SMALL=Math.min(innerWidth,innerHeight)<600;
 const KEY='albero-natale-v1',CDN='https://cdn.jsdelivr.net/npm/',FONTS='https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@1,500&family=Jost:wght@400;500;600&family=Limelight&family=Mountains+of+Christmas:wght@700&family=Pinyon+Script&family=Playfair+Display:ital,wght@1,600&display=swap';
 // Un "regalo" è questa stessa pagina con i dati dentro; GIFT è null quando la usa chi lo crea
-const GIFT=(()=>{try{return JSON.parse($('gift-data')?.textContent||'null')}catch{return null}})();
+// Può stare dentro il file oppure arrivare da un link: #r=<codice>.<parti>.<chiave>. La chiave resta dopo il #, quindi il server non la vede mai
+const SITE='https://albero-di-natale-3d.netlify.app',API=location.origin===SITE||location.hostname==='localhost'?'':SITE;
+const b64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function again(f,n=3){for(let i=0;;i++)try{return await f()}catch(e){if(e.final||i>=n-1)throw e;await new Promise(r=>setTimeout(r,700*2**i))}}
+async function openLink(hash){
+  const m=hash.match(/^#r=(\d{8}-[\w-]{16,32})\.(\d)\.([\w-]{43})/);if(!m)throw Object.assign(new Error('incompleto'),{final:1});let got=0;
+  const parts=await Promise.all(Array.from({length:+m[2]},(_,i)=>again(async()=>{const q=await fetch(`${API}/api/regalo/${m[1]}/${i}`);if(q.status===404)throw Object.assign(new Error('scaduto'),{final:1});if(!q.ok)throw new Error('rete');const a=new Uint8Array(await q.arrayBuffer());$('loader-text').textContent=`Apro il regalo: ${Math.round(++got/m[2]*100)}%`;return a})));
+  const all=new Uint8Array(parts.reduce((n,a)=>n+a.length,0));let o=0;for(const a of parts){all.set(a,o);o+=a.length}
+  const key=await crypto.subtle.importKey('raw',unb64(m[3]),'AES-GCM',false,['decrypt']),d=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:all.subarray(0,12)},key,all.subarray(12)).catch(()=>{throw Object.assign(new Error('incompleto'),{final:1})}));
+  const n=new DataView(d.buffer).getUint32(0),head=JSON.parse(new TextDecoder().decode(d.subarray(4,4+n))),pick=f=>f&&new Blob([d.subarray(4+n+f.at,4+n+f.at+f.len)],{type:f.type});
+  return{...head,photos:head.photos.map(p=>({cap:p.cap,blob:pick(p.file)})),music:head.music&&{name:head.music.name,blob:pick(head.music.file)},bgBlob:pick(head.bg),bg:null};
+}
+let GIFT=(()=>{try{return JSON.parse($('gift-data')?.textContent||'null')}catch{return null}})();
+if(!GIFT&&/^#r=/.test(location.hash))try{GIFT=await openLink(location.hash)}catch(e){console.warn(e);window.__ready=true;
+  fail(e.message==='scaduto'?'Questo regalo non c\'è più: i link durano 60 giorni. Chiedi a chi te l\'ha mandato di crearne uno nuovo.':e.message==='incompleto'?'Il link non è completo. Fattelo rimandare e aprilo per intero.':'Non riesco a scaricare il regalo. Controlla la connessione e ricarica la pagina.');throw e}
 const own=e=>[...e.children].filter(n=>n.hasAttribute('data-a')).map(n=>n.outerHTML).join('\n'),TEMPLATE=GIFT?null:{head:own(document.head),body:own(document.body)};
 const downloads=window.claude?.use?.('downloads')?.catch?.(()=>null);
 const CONFIG={
@@ -295,7 +324,8 @@ const CONFIG={
   gift:{to:'',from:'',msg:''},
   bg:{name:'bosco',color:'#23405c',light:1,blur:0,floor:true},
   open:{dark:true,music:true},
-  slide:{sec:5}
+  slide:{sec:5},
+  video:{dur:30,sec:3.5}
 };
 try{const s=GIFT?GIFT.config:JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in s)if(k in CONFIG&&k!=='camera')CONFIG[k]=typeof CONFIG[k]==='object'?{...CONFIG[k],...s[k]}:s[k];if(CONFIG.text.color==='#f3d489')CONFIG.text.color='#f0c67a'}catch{}
 let saveT=0;const flush=()=>{if(!saveT||GIFT)return;clearTimeout(saveT);saveT=0;try{localStorage.setItem(KEY,JSON.stringify(CONFIG))}catch{}},save=()=>{clearTimeout(saveT);saveT=setTimeout(flush,250)};addEventListener('pagehide',flush);
@@ -899,22 +929,50 @@ async function saveFile(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return'Lo trovi nella cartella dei download.';
 }
 let ready=null;
-function showResult(blob,name,title,note){ready={blob,name};$('rt').textContent=title;$('r-note').textContent=`${note} Pesa ${(blob.size/1048576).toLocaleString('it-IT',{maximumFractionDigits:1})} MB.`;const v=$('out-video');v.hidden=!blob.type.startsWith('video');if(!v.hidden)v.src=URL.createObjectURL(blob);$('gift-dialog').close();$('result').showModal()}
+function showResult(blob,name,title,note){ready={blob,name};$('r-link').hidden=$('r-pair').hidden=true;$('r-save').hidden=false;$('r-save').textContent='Salva o condividi';$('rt').textContent=title;$('r-note').textContent=`${note} Pesa ${(blob.size/1048576).toLocaleString('it-IT',{maximumFractionDigits:1})} MB.`;const v=$('out-video');v.hidden=!blob.type.startsWith('video');if(!v.hidden)v.src=URL.createObjectURL(blob);$('gift-dialog').close();$('result').showModal()}
 const slug=t=>(t||'').normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/ +/g,'-').toLowerCase();
+// prepara un unico blocco: intestazione, poi foto, musica e sfondo; lo cifra e lo carica a pezzi da 3 MB
+async function makeLink(){
+  const b=$('l-make'),say=t=>b.textContent=t,LIMIT=22e6;b.disabled=true;say('Preparo le foto');
+  try{
+    const mine=particleSystem.filter(p=>p.id),files=[];let at=0;const add=f=>{const e={at,len:f.size,type:f.type};files.push(f);at+=f.size;return e};
+    const big=mine.length>60?900:mine.length>30?1100:1400,photos=[];for(const p of mine){const t=await toCanvas(p.blob,big),j=await toBlob(t.image,.8);t.dispose();photos.push({cap:p.cap||'',file:add(j)})}
+    const heavy=musicBlob&&musicBlob.size>9e6,music=musicBlob&&!heavy?{name:String(hasMusic),file:add(musicBlob)}:null,bg=CONFIG.bg.name==='foto'&&bgPhoto?add(bgPhoto.blob):null,{camera:_,...config}=CONFIG;
+    if(at>LIMIT)throw Object.assign(new Error('Ci sono troppe foto per un link solo. Togline qualcuna e riprova.'),{show:1});
+    const head=new TextEncoder().encode(JSON.stringify({config,photos,music,bg})),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,head.length);
+    const raw=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+    const sec=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await new Blob([len,head,...files]).arrayBuffer())),all=new Blob([iv,sec]),S=3e6,n=Math.ceil(all.size/S);
+    const id=new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+b64(crypto.getRandomValues(new Uint8Array(15)));
+    for(let i=0;i<n;i++){say(`Carico il regalo: ${Math.round(i/n*100)}%`);
+      await again(async()=>{const q=await fetch(`${API}/api/regalo/${id}/${i}`,{method:'PUT',headers:{'content-type':'application/octet-stream'},body:all.slice(i*S,(i+1)*S)});if(q.ok||q.status===409)return;throw Object.assign(new Error(q.status===429?'Troppi regali in poco tempo. Aspetta un minuto e riprova.':'rete'),{final:q.status===429,show:q.status===429})})}
+    const url=`${SITE==location.origin||!API?location.origin+'/':SITE+'/'}#r=${id}.${n}.${b64(raw)}`,to=CONFIG.gift.to.trim();
+    showLink(url,`${photos.length?`Contiene ${photos.length} ${photos.length===1?'foto':'foto'}`:'Non hai aggiunto foto tue, quindi mostra le cartoline di esempio'}${music?' e la tua musica':heavy?'. Il tuo brano è troppo pesante, quindi suonerà il carillon':' e il carillon'}. Chi ha questo link può vedere il regalo, quindi mandalo solo a chi vuoi.`,to);
+  }catch(e){console.warn(e);toast(e.show?e.message:'Non sono riuscito a creare il link. Controlla la connessione e riprova.',8000)}
+  b.disabled=false;say('Crea il link');
+}
+function showLink(url,note,to){
+  ready={url,text:to?`${to}, c'è un albero di Natale per te:`:"C'è un albero di Natale per te:"};$('rt').textContent='Il link è pronto';$('r-note').textContent=note;$('out-video').hidden=true;$('r-link').hidden=$('r-pair').hidden=false;$('r-link').value=url;$('r-open').href=url;$('r-save').textContent='Condividi';
+  $('r-save').hidden=!(navigator.share||window.Nativo?.condividi||window.webkit?.messageHandlers?.nativo);$('gift-dialog').close();$('result').showModal()}
+async function copyLink(){const f=$('r-link');try{await navigator.clipboard.writeText(f.value)}catch{f.focus();f.select();if(!document.execCommand('copy')){$('r-note').textContent='Tieni premuto sul link per copiarlo.';return}}$('r-copy').textContent='Copiato';setTimeout(()=>$('r-copy').textContent='Copia il link',2500)}
+async function shareLink(){if(window.Nativo?.condividi)window.Nativo.condividi(ready.text+' '+ready.url);else if(native)window.webkit.messageHandlers.nativo.postMessage({op:'text',data:ready.text+' '+ready.url});else try{await navigator.share({text:ready.text,url:ready.url})}catch(e){if(e.name!=='AbortError')await copyLink()}return''}
 async function makeGift(){
-  const b=$('g-make');b.disabled=true;b.textContent='Preparo il regalo';
+  const b=$('g-make');b.disabled=true;b.textContent='Preparo il file';
   try{
     const photos=[];for(const p of particleSystem.filter(p=>p.id)){const t=await toCanvas(p.blob,1280),j=await toBlob(t.image,.82);t.dispose();photos.push({src:await dataURL(j),cap:p.cap||''})}
     const heavy=musicBlob&&musicBlob.size>15e6,music=musicBlob&&!heavy?{src:await dataURL(musicBlob),name:String(hasMusic)}:null,{camera:_,...config}=CONFIG;
     const json=JSON.stringify({config,photos,music,bg:CONFIG.bg.name==='foto'&&bgPhoto?await dataURL(bgPhoto.blob):null}).replace(/</g,'\\u003c'),web=t=>t.replaceAll('"./vendor/npm/','"'+CDN).replaceAll('./vendor/fonts.css',FONTS.replaceAll('&','&amp;'));
     const html='<!DOCTYPE html>\n<html lang="it"><head><meta charset="utf-8">'+web(TEMPLATE.head)+'</head>\n<body class="gift dark">\n<script type="application/json" id="gift-data">'+json+'<'+'/script>\n'+web(TEMPLATE.body)+'\n</body></html>';
     const to=slug(CONFIG.gift.to);
-    showResult(new Blob([html],{type:'text/html'}),`albero-di-natale${to?'-per-'+to:''}.html`,'Il regalo è pronto',`${photos.length?`Contiene ${photos.length} foto`:'Non hai aggiunto foto tue, quindi contiene le cartoline di esempio'}${music?' e la tua musica':heavy?'; il tuo brano è troppo pesante, quindi suonerà il carillon':' e il carillon'}. Su WhatsApp mandalo come documento.`);
-  }catch(e){console.warn(e);toast('Non sono riuscito a creare il regalo. Riprova.')}b.disabled=false;b.textContent='Crea il regalo';
+    showResult(new Blob([html],{type:'text/html'}),`albero-di-natale${to?'-per-'+to:''}.html`,'Il file è pronto',`${photos.length?`Contiene ${photos.length} foto`:'Non hai aggiunto foto tue, quindi contiene le cartoline di esempio'}${music?' e la tua musica':heavy?'; il tuo brano è troppo pesante, quindi suonerà il carillon':' e il carillon'}. Si apre da un computer; per i telefoni usa il link.`);
+  }catch(e){console.warn(e);toast('Non sono riuscito a creare il regalo. Riprova.')}b.disabled=false;b.textContent='Scarica il file';
 }
 /* ---- video: la scena viene disegnata fotogramma per fotogramma, quindi è fluida anche su dispositivi lenti ---- */
-const FPS=30,DUR=20,breathe=(()=>{const c=new MessageChannel(),q=[];c.port1.onmessage=()=>q.shift()?.();return()=>new Promise(ok=>{q.push(ok);c.port2.postMessage(0)})})();
-async function videoAudio(){
+const FPS=30;
+// quanto dura ogni parte: accensione, nebulosa, foto, finale. Il tempo per le foto si riempie sempre tutto
+function videoPlan(){let D=CONFIG.video.dur;const a=clamp(D*.24,4.6,8),z=clamp(D*.17,3.8,6),neb=2.2;D=Math.min(D,Math.round(a+neb+z+particleSystem.length*8));const room=D-a-neb-z,all=particleSystem.length,n=Math.max(1,Math.min(all,Math.floor(room/CONFIG.video.sec+.15)));return{D,a,neb,z,n,each:room/n,all}}
+function videoNote(){const p=videoPlan();$('v-note').textContent=`Durerà ${p.D} secondi con ${p.n===1?'una foto':p.n+' foto'}${p.n<p.all?` su ${p.all}. Per farcene stare di più allunga il video o riduci il tempo per foto`:''}. Per crearlo ci vuole qualche minuto: tieni aperta la pagina.`}
+const breathe=(()=>{const c=new MessageChannel(),q=[];c.port1.onmessage=()=>q.shift()?.();return()=>new Promise(ok=>{q.push(ok);c.port2.postMessage(0)})})();
+async function videoAudio(DUR){
   if(!('AudioEncoder'in window))return null;const rate=48000,base={sampleRate:rate,numberOfChannels:2,bitrate:160000};let codec=null;
   for(const c of['mp4a.40.2','opus'])if((await AudioEncoder.isConfigSupported({codec:c,...base}).catch(()=>null))?.supported){codec=c;break}if(!codec)return null;
   const o=new OfflineAudioContext(2,rate*DUR,rate),g=o.createGain();g.connect(o.destination);g.gain.setValueAtTime(.9,0);g.gain.setValueAtTime(.9,DUR-2);g.gain.linearRampToValueAtTime(0,DUR-.05);
@@ -922,11 +980,11 @@ async function videoAudio(){
   return{codec,rate,base,buf:await o.startRendering()};
 }
 function videoText(c,W,H,T){
-  const tx=CONFIG.text,f=FONT_STYLES[tx.font]||FONT_STYLES[0],on=T>14.8?ss(16,17,T):ss(3,4,T)*(1-ss(6.2,6.8,T));c.textAlign='center';
+  const tx=CONFIG.text,f=FONT_STYLES[tx.font]||FONT_STYLES[0],{plan:{a,z,D}}=REC,fin=T>D-z,on=fin?ss(D-z+1.2,D-z+2.2,T):ss(a*.52,a*.52+1,T)*(1-ss(a-.6,a,T));c.textAlign='center';
   if(on>0){c.save();c.globalAlpha=on;let z=W*.17*Math.min(1.25,tx.size);c.font=`${f[3]||'normal'} ${f[2]} ${z}px ${f[1]}`;const w=c.measureText(tx.l1).width;if(w>W*.86){z*=W*.86/w;c.font=`${f[3]||'normal'} ${f[2]} ${z}px ${f[1]}`}
     const y=H*.125,g=c.createLinearGradient(0,y-z*.75,0,y+z*.2);g.addColorStop(0,'#fff6df');g.addColorStop(.55,tx.color);g.addColorStop(1,'#b8803a');c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=W*.02;c.fillStyle=g;c.fillText(tx.l1,W/2,y);
-    c.fillStyle=tx.color;c.font=`italic 500 ${W*.047}px "Cormorant Garamond",Georgia,serif`;const end=T>14.8&&CONFIG.gift.msg.trim();wrapText(c,end&&end.length<90?end:tx.l2,W/2,y+z*.35+W*.05,W*.84,W*.056);c.restore()}
-  const p=STATE.focusTarget;if(p?.cap){c.save();c.globalAlpha=ss(.35,.9,T-REC.since)*(1-ss(1.95,2.2,T-REC.since));c.fillStyle='#f6eedb';c.shadowColor='#000';c.shadowBlur=W*.015;c.font=`italic 500 ${W*.056}px "Cormorant Garamond",Georgia,serif`;wrapText(c,p.cap,W/2,H*STATE.cap+W*.085,W*.86,W*.064);c.restore()}
+    c.fillStyle=tx.color;c.font=`italic 500 ${W*.047}px "Cormorant Garamond",Georgia,serif`;const end=fin&&CONFIG.gift.msg.trim();wrapText(c,end&&end.length<90?end:tx.l2,W/2,y+z*.35+W*.05,W*.84,W*.056);c.restore()}
+  const p=STATE.focusTarget;if(p?.cap){c.save();c.globalAlpha=ss(.5,1.1,T-REC.since)*(1-ss(REC.plan.each-.25,REC.plan.each,T-REC.since));c.fillStyle='#f6eedb';c.shadowColor='#000';c.shadowBlur=W*.015;c.font=`italic 500 ${W*.056}px "Cormorant Garamond",Georgia,serif`;wrapText(c,p.cap,W/2,H*STATE.cap+W*.085,W*.86,W*.064);c.restore()}
 }
 function wrapText(c,t,x,y,max,lh){let line='';for(const w of t.split(/\s+/)){if(line&&c.measureText(line+' '+w).width>max){c.fillText(line,x,y);y+=lh;line=w}else line=line?line+' '+w:w}c.fillText(line,x,y)}
 async function makeVideo(){
@@ -935,18 +993,18 @@ async function makeVideo(){
   const before={mode:STATE.mode,rot:{...STATE.rot},zoom:STATE.zoom,ratio:renderer.getPixelRatio()};let cancel=false,enc=null,aenc=null;
   $('rec').hidden=false;$('rec-text').textContent='Preparo il video';$('rec-bar').value=0;$('rec-stop').onclick=()=>cancel=true;let lock=null;navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{});
   try{
-    const{Muxer,ArrayBufferTarget}=await import('mp4-muxer');let[W,H]=SMALL?[720,1280]:[1080,1920],cfg=null;
-    for(const[w,h]of[[W,H],[720,1280]]){for(const codec of['avc1.640028','avc1.4d0028','avc1.42e028','avc1.42e01f']){const c={codec,width:w,height:h,bitrate:w>1000?9e6:5e6,framerate:FPS};if((await VideoEncoder.isConfigSupported(c).catch(()=>null))?.supported){cfg=c;break}}if(cfg){[W,H]=[w,h];break}}
+    const plan=videoPlan(),DUR=plan.D,{Muxer,ArrayBufferTarget}=await import('mp4-muxer');let[W,H]=SMALL?[720,1280]:[1080,1920],cfg=null;
+    for(const[w,h]of[[W,H],[720,1280]]){for(const codec of['avc1.640028','avc1.4d0028','avc1.42e028','avc1.42e01f']){const c={codec,width:w,height:h,bitrate:(w>1000?8e6:4.5e6)*(plan.D>40?.75:1),framerate:FPS};if((await VideoEncoder.isConfigSupported(c).catch(()=>null))?.supported){cfg=c;break}}if(cfg){[W,H]=[w,h];break}}
     if(!cfg)throw new Error('Questo dispositivo non sa creare video MP4.');
-    const audio=await videoAudio().catch(e=>(console.warn(e),null)),target=new ArrayBufferTarget(),mux=new Muxer({target,fastStart:'in-memory',video:{codec:'avc',width:W,height:H,frameRate:FPS},...(audio?{audio:{codec:audio.codec==='opus'?'opus':'aac',sampleRate:audio.rate,numberOfChannels:2}}:{})});
+    const audio=await videoAudio(plan.D).catch(e=>(console.warn(e),null)),target=new ArrayBufferTarget(),mux=new Muxer({target,fastStart:'in-memory',video:{codec:'avc',width:W,height:H,frameRate:FPS},...(audio?{audio:{codec:audio.codec==='opus'?'opus':'aac',sampleRate:audio.rate,numberOfChannels:2}}:{})});
     let err=null;const bad=e=>err=e;enc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:bad});enc.configure(cfg);
     if(audio){aenc=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:bad});aenc.configure({codec:audio.codec,...audio.base});const N=4800,L=audio.buf.getChannelData(0),R=audio.buf.getChannelData(1);
       for(let i=0;i<L.length;i+=N){const n=Math.min(N,L.length-i),d=new Float32Array(n*2);d.set(L.subarray(i,i+n),0);d.set(R.subarray(i,i+n),n);const a=new AudioData({format:'f32-planar',sampleRate:audio.rate,numberOfFrames:n,numberOfChannels:2,timestamp:i/audio.rate*1e6,data:d});aenc.encode(a);a.close()}await aenc.flush()}
     await Promise.all([document.fonts.load('40px '+(FONT_STYLES[CONFIG.text.font]||FONT_STYLES[0])[1]),document.fonts.load('italic 500 40px "Cormorant Garamond"')]).catch(()=>{});
-    const view=$('rec-view');view.width=W;view.height=H;const c=view.getContext('2d');REC={w:W,h:H,since:0};renderer.setPixelRatio(1);resize();
+    const view=$('rec-view');view.width=W;view.height=H;const c=view.getContext('2d');REC={w:W,h:H,since:0,plan};renderer.setPixelRatio(1);resize();
     setMode('TREE');STATE.zoom=1;STATE.rot.y=before.rot.y;STATE.vel.x=STATE.vel.y=0;STATE.power=0;STATE.lighting=false;for(let i=0;i<140;i++)step(.05,false);camera.position.z*=1.16;
     // regia: buio, accensione, nebulosa, tre foto, ritorno all'albero
-    const L=particleSystem,pick=[0,1,2].map(i=>L[Math.floor(i*L.length/3)]).filter((p,i,a)=>p&&a.indexOf(p)===i),cues=[[.7,()=>STATE.lighting=true],[6.6,()=>setMode('SCATTER')],...pick.map((p,i)=>[8.4+i*2.2,()=>{REC.since=8.4+i*2.2;triggerPhotoGrab(p)}]),[8.4+pick.length*2.2,()=>setMode('TREE')]];
+    const L=particleSystem,pick=Array.from({length:plan.n},(_,i)=>L[Math.floor(i*L.length/plan.n)]),p0=plan.a+plan.neb,cues=[[.7,()=>STATE.lighting=true],[plan.a,()=>setMode('SCATTER')],...pick.map((p,i)=>[p0+i*plan.each,()=>{REC.since=p0+i*plan.each;triggerPhotoGrab(p)}]),[DUR-plan.z,()=>setMode('TREE')]];
     for(let f=0;f<DUR*FPS;f++){
       if(cancel)throw new Error('');if(err)throw err;const T=f/FPS;while(cues[0]&&T>=cues[0][0])cues.shift()[1]();
       step(1/FPS);c.drawImage(renderer.domElement,0,0,W,H);videoText(c,W,H,T);
@@ -956,7 +1014,7 @@ async function makeVideo(){
       do await breathe();while(enc.encodeQueueSize>3&&!err&&!cancel);
     }
     await enc.flush();if(err)throw err;mux.finalize();
-    showResult(new Blob([target.buffer],{type:'video/mp4'}),'albero-di-natale.mp4','Il video è pronto',audio?(audio.codec==='opus'?"Se in qualche app non si sente l'audio, aggiungi lì la musica.":'Venti secondi in verticale, con la musica.'):'Venti secondi in verticale, senza audio: questo dispositivo non sa registrarlo. Puoi aggiungere la musica da Instagram o WhatsApp.');
+    showResult(new Blob([target.buffer],{type:'video/mp4'}),'albero-di-natale.mp4','Il video è pronto',audio?(audio.codec==='opus'?"Se in qualche app non si sente l'audio, aggiungi lì la musica.":`Dura ${DUR} secondi, in verticale e con la musica.`):`Dura ${DUR} secondi, senza audio: questo dispositivo non sa registrarlo. Puoi aggiungere la musica da Instagram o WhatsApp.`);
   }catch(e){if(e.message){console.warn(e);toast(e.message.length<90&&/^[A-Z].*\.$/.test(e.message)?e.message:'Non sono riuscito a creare il video. Riprova con meno foto o da un altro dispositivo.')}}
   for(const e of[enc,aenc])try{if(e?.state!=='closed')e?.close()}catch{}
   REC=null;lock?.release();$('rec').hidden=true;STATE.power=1;STATE.lighting=false;Object.assign(STATE.rot,before.rot);STATE.zoom=before.zoom;renderer.setPixelRatio(before.ratio);resize();setMode('TREE');if(wasPlaying)toggleMusicPlay(true);
@@ -979,7 +1037,7 @@ function setupEvents(){
   addEventListener('resize',resize);
   // cursori: id, dove salvare, come mostrare, cosa rifare
   const it=n=>n.toLocaleString('it-IT',{maximumFractionDigits:2}),x=v=>'× '+it(v),pc=v=>Math.round(v*100)+'%';let heavy;const later=f=>()=>{clearTimeout(heavy);heavy=setTimeout(f,120)};
-  for(const[id,o,k,show,after]of[['ts',CONFIG.text,'size',pc,applyTextConfig],['vol',CONFIG,'volume',pc,()=>{bgmAudio.volume=CONFIG.volume;if(out)out.gain.value=CONFIG.volume}],['count',CONFIG.particles,'count',it,later(createParticles)],['dust',CONFIG.particles,'dust',it,later(createDust)],['snow',CONFIG.snow,'count',it,later(createSnow)],['ssize',CONFIG.snow,'size',x],['sspeed',CONFIG.snow,'speed',x],['rot',CONFIG.interaction,'rotationSpeed',x],['sec',CONFIG.slide,'sec',v=>it(v)+' s'],['bglight',CONFIG.bg,'light',pc],['bgblur',CONFIG.bg,'blur',it,later(setBackground)]]){
+  for(const[id,o,k,show,after]of[['ts',CONFIG.text,'size',pc,applyTextConfig],['vol',CONFIG,'volume',pc,()=>{bgmAudio.volume=CONFIG.volume;if(out)out.gain.value=CONFIG.volume}],['count',CONFIG.particles,'count',it,later(createParticles)],['dust',CONFIG.particles,'dust',it,later(createDust)],['snow',CONFIG.snow,'count',it,later(createSnow)],['ssize',CONFIG.snow,'size',x],['sspeed',CONFIG.snow,'speed',x],['rot',CONFIG.interaction,'rotationSpeed',x],['sec',CONFIG.slide,'sec',v=>it(v)+' s'],['vdur',CONFIG.video,'dur',v=>it(v)+' s',videoNote],['vsec',CONFIG.video,'sec',v=>it(v)+' s',videoNote],['bglight',CONFIG.bg,'light',pc],['bgblur',CONFIG.bg,'blur',it,later(setBackground)]]){
     const e=$(id),w=()=>$(id+'-o').textContent=show(o[k]);e.value=o[k];w();e.addEventListener('input',()=>{o[k]=+e.value;w();after?.();save()});e.addEventListener('pointerup',()=>e.blur())}
   $('tf').innerHTML=FONT_STYLES.map((f,i)=>`<option value="${i}">${f[0]}</option>`).join('');
   for(const[id,k,num]of[['t1','l1'],['t2','l2'],['tf','font',1],['tc','color']]){const e=$(id);e.value=CONFIG.text[k];e.addEventListener('input',()=>{CONFIG.text[k]=num?+e.value:e.value;applyTextConfig();save()})}
@@ -1027,12 +1085,12 @@ function setupEvents(){
   $('bgcolor').value=CONFIG.bg.color;$('bgcolor').addEventListener('input',e=>{CONFIG.bg.color=e.target.value;save();later(()=>{setBackground();const c=$('bgs').querySelector('[data-bg=tinta] canvas');thumb('tinta',c)})()});
   $('bgfloor').checked=CONFIG.bg.floor;$('bgfloor').addEventListener('change',e=>{CONFIG.bg.floor=e.target.checked;save()});
   $('file-bg').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await toCanvas(f,2048),b=await toBlob(t.image,.86);t.dispose();await useBgPhoto(b);bgJob++;chooseBg('foto');if(!await saveMusicToDB({id:'bg',blob:b}))toast('Sfondo cambiato, ma questo browser non lo conserverà dopo la chiusura.')}catch(err){console.warn(err);toast('Questa immagine non è leggibile: prova con JPG o PNG.')}});
-  $('gate').onclick=lightUp;$('dedica').onclick=hideDedica;$('btn-msg').onclick=()=>showDedica(false);$('btn-gift').onclick=()=>$('gift-dialog').showModal();
+  $('gate').onclick=lightUp;$('dedica').onclick=hideDedica;$('btn-msg').onclick=()=>showDedica(false);$('btn-gift').onclick=()=>{videoNote();$('gift-dialog').showModal()};
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
   for(const[id,k]of[['g-to','to'],['g-from','from'],['g-msg','msg']]){const e=$(id);e.value=CONFIG.gift[k];e.addEventListener('input',()=>{CONFIG.gift[k]=e.value;giftUI();save()})}
   for(const[id,k]of[['g-dark','dark'],['g-music','music']]){const e=$(id);e.checked=CONFIG.open[k];e.addEventListener('change',()=>{CONFIG.open[k]=e.checked;save()})}
-  $('g-try').onclick=()=>{$('gift-dialog').close();panel(false);goDark()};$('g-make').onclick=makeGift;$('v-make').onclick=makeVideo;
-  $('r-save').onclick=async()=>{if(!ready)return;const b=$('r-save');b.disabled=true;try{const m=await saveFile(ready.blob,ready.name);if(m)$('r-note').textContent=m}catch(e){$('r-note').textContent=e.message}b.disabled=false};
+  $('g-try').onclick=()=>{$('gift-dialog').close();panel(false);goDark()};$('g-make').onclick=makeGift;$('l-make').onclick=makeLink;$('r-copy').onclick=copyLink;$('way-link').hidden=!!window.claude?.use;$('way-site').hidden=!window.claude?.use;videoNote();$('v-make').onclick=makeVideo;
+  $('r-save').onclick=async()=>{if(!ready)return;const b=$('r-save');b.disabled=true;try{const m=ready.url?await shareLink():await saveFile(ready.blob,ready.name);if(m)$('r-note').textContent=m}catch(e){$('r-note').textContent=e.message}b.disabled=false};
   $('result').addEventListener('close',()=>{const v=$('out-video');v.pause();v.removeAttribute('src')});
   for(const t of['pointermove','pointerdown','keydown'])addEventListener(t,()=>{if(slide.on)wakeUI()},{passive:true});
   document.addEventListener('visibilitychange',()=>{if(native&&playing){if(document.hidden){bgmAudio.pause();ctx?.suspend()}else hasMusic?bgmAudio.play().catch(()=>{}):ctx?.resume()}});
@@ -1056,8 +1114,8 @@ async function init(){
   camera.position.z=CONFIG.camera.z*1.4;setQuality(SMALL?2:0);setupEvents();initDraggableTitle();updatePlayBtnUI();giftUI();panel(innerWidth>900&&!GIFT&&!CONFIG.open.dark);setMode('TREE');if(GIFT||CONFIG.open.dark)goDark();
   window.__ready=true;$('loader').hidden=true;requestAnimationFrame(animate);
   try{if(Date.now()-sessionStorage.getItem('cam')<25000)toast('Se hai dato il permesso, tocca di nuovo il pulsante con la mano per avviare la webcam.',8000);sessionStorage.removeItem('cam')}catch{}
-  if(GIFT?.bg)try{await useBgPhoto(fromDataURL(GIFT.bg));setBackground()}catch(e){console.warn(e)}
-  if(GIFT){for(const[i,p]of GIFT.photos.entries())try{await createPhoto(fromDataURL(p.src),'g'+i,false,p.cap)}catch(e){console.warn(e)}if(!particleSystem.length)createDefaultPhotos();layoutPhotos();if(GIFT.music)setMusic({blob:fromDataURL(GIFT.music.src),name:GIFT.music.name});return}
+  if(GIFT?.bg||GIFT?.bgBlob)try{await useBgPhoto(GIFT.bgBlob||fromDataURL(GIFT.bg));setBackground()}catch(e){console.warn(e)}
+  if(GIFT){for(const[i,p]of GIFT.photos.entries())try{await createPhoto(p.blob||fromDataURL(p.src),'g'+i,false,p.cap)}catch(e){console.warn(e)}if(!particleSystem.length)createDefaultPhotos();layoutPhotos();if(GIFT.music)setMusic({blob:GIFT.music.blob||fromDataURL(GIFT.music.src),name:GIFT.music.name});return}
   if(document.querySelector('link[rel=manifest]')&&isSecureContext)navigator.serviceWorker?.register('sw.js').catch(()=>{});
   await initDB();
   const bp=await loadMusicFromDB('bg');if(bp?.blob)try{await useBgPhoto(bp.blob);if(CONFIG.bg.name==='foto')setBackground();if(!$('left-sidebar').classList.contains('panel-hidden'))bgUI()}catch(e){console.warn(e)}
@@ -1065,7 +1123,7 @@ async function init(){
   const ms=await loadMusicFromDB();if(ms?.blob)setMusic(ms);
 }
 init();
-Object.assign(window,{setMode,triggerPhotoGrab,readGesture,processGestures,lightUp,startSlide,makeGift,makeVideo,__step:step,__state:STATE,__q:setQuality,__o:()=>({floor,shade,mirror,star,starGlow,snow,scene,renderer,composer})});
+Object.assign(window,{setMode,triggerPhotoGrab,readGesture,processGestures,lightUp,startSlide,makeGift,makeLink,makeVideo,videoPlan,__step:step,__state:STATE,__q:setQuality,__o:()=>({floor,shade,mirror,star,starGlow,snow,scene,renderer,composer})});
 </script>
 </body>
 </html>
