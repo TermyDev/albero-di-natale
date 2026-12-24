@@ -1,0 +1,4 @@
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+/hands/*
+  Cache-Control: public, max-age=604800
