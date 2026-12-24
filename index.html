@@ -173,6 +173,11 @@ input[type=color]{width:100%;height:44px;padding:4px;border-radius:10px;border:1
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
 .pair .elegant-btn{padding:0 8px}
 .note{font-size:14px;color:var(--soft);margin:6px 0;overflow-wrap:anywhere}
+.bgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bgs button{border:2px solid transparent;border-radius:11px;background:rgba(0,0,0,.25);padding:0 0 5px;font-size:14px;overflow:hidden;color:var(--soft)}
+.bgs canvas{display:block;width:100%;aspect-ratio:8/5;margin-bottom:4px}
+.bgs button:hover{color:var(--ink)}
+.bgs button[aria-pressed=true]{border-color:var(--gold);color:var(--ink)}
 .direction-pad{display:grid;grid-template-columns:repeat(3,48px);gap:6px;justify-content:center;margin:10px 0}
 .dir-btn{height:48px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 .dir-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -197,6 +202,14 @@ input[type=color]{width:100%;height:44px;padding:4px;border-radius:10px;border:1
 
     <div class="row"><label for="sec">Presentazione: secondi per foto</label><output id="sec-o"></output><input type="range" id="sec" min="3" max="12" step="1"></div>
     <button class="elegant-btn" id="slide-start" style="width:100%">Avvia la presentazione</button>
+
+    <h2>Sfondo</h2>
+    <div class="bgs" id="bgs" role="group" aria-label="Sfondo"></div>
+    <label class="elegant-btn" style="width:100%;margin:8px 0">Usa una tua foto<input type="file" id="file-bg" accept="image/*" aria-label="Usa una tua foto come sfondo"></label>
+    <div class="two" id="bg-color-row"><label class="f" for="bgcolor" style="margin:0;align-self:center">Colore dello sfondo</label><input type="color" id="bgcolor"></div>
+    <div class="row"><label for="bglight">Luminosità</label><output id="bglight-o"></output><input type="range" id="bglight" min="0.3" max="1.8" step="0.05"></div>
+    <div class="row" id="bg-blur-row"><label for="bgblur">Sfocatura</label><output id="bgblur-o"></output><input type="range" id="bgblur" min="0" max="10" step="1"></div>
+    <label class="check"><input type="checkbox" id="bgfloor">Pavimento lucido</label>
 
     <h2>Musica</h2>
     <div class="pair"><label class="elegant-btn">Carica MP3<input type="file" id="file-music" accept="audio/*" aria-label="Carica un MP3"></label><button class="elegant-btn" id="btn-replay">Dall'inizio</button></div>
@@ -280,6 +293,7 @@ const CONFIG={
   interaction:{rotationSpeed:1},
   volume:.6,
   gift:{to:'',from:'',msg:''},
+  bg:{name:'bosco',color:'#23405c',light:1,blur:0,floor:true},
   open:{dark:true,music:true},
   slide:{sec:5}
 };
@@ -296,7 +310,7 @@ let db=null;
 const initDB=()=>new Promise(ok=>{if(GIFT)return ok();try{const q=indexedDB.open('albero-natale',1);q.onupgradeneeded=()=>{q.result.createObjectStore('photos',{keyPath:'id'});q.result.createObjectStore('music',{keyPath:'id'})};q.onsuccess=()=>{db=q.result;ok()};q.onerror=q.onblocked=()=>ok()}catch{ok()}});
 const run=(store,mode,fn)=>new Promise(ok=>{if(!db)return ok(null);try{const t=db.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>ok(q.result??true);t.onerror=t.onabort=()=>ok(null)}catch{ok(null)}});
 const savePhotoToDB=p=>run('photos','readwrite',s=>s.put(p)), loadPhotosFromDB=()=>run('photos','readonly',s=>s.getAll()), deletePhotoFromDB=id=>run('photos','readwrite',s=>s.delete(id)), clearPhotosDB=()=>run('photos','readwrite',s=>s.clear());
-const saveMusicToDB=m=>run('music','readwrite',s=>s.put({id:'bgm',...m})), loadMusicFromDB=()=>run('music','readonly',s=>s.get('bgm'));
+const saveMusicToDB=m=>run('music','readwrite',s=>s.put({id:'bgm',...m})), loadMusicFromDB=(id='bgm')=>run('music','readonly',s=>s.get(id));
 
 /* ================= 3. Scena, luci, ambiente ================= */
 // Una sola idea: una vetrina di notte, illuminata dall'albero. Un solo oro, un rosso profondo, verde e avorio.
@@ -321,16 +335,63 @@ function setupEnvironment(){
   pan('#ffe2b0',9,9,7,-9,9,9);pan('#ffd9a0',4,3,14,13,2,5);pan('#a9d4ff',3,10,4,4,8,-12);pan('#c98a3c',1.2,30,30,0,-9,0);
   for(let i=0;i<70;i++){_v.randomDirection().multiplyScalar(11);pan(WARM,26,.32,.32,_v.x,_v.y*.7,_v.z)}
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(e,.012).texture;scene.environmentIntensity=.8;pm.dispose();
-  // bosco nella nebbia
-  const bg=canvasTexture(2048,1280,(c,w,h)=>{
-    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#020806');g.addColorStop(.35,'#05140f');g.addColorStop(.66,'#143a2d');g.addColorStop(.76,'#0d2a20');g.addColorStop(1,'#030a07');c.fillStyle=g;c.fillRect(0,0,w,h);
-    const fir=(x,base,s,col)=>{c.fillStyle=col;const n=15,ph=rnd(9);c.beginPath();c.moveTo(x,base-s);for(const d of[1,-1])for(let k=1;k<=n;k++){const j=d>0?k:n+1-k,yy=base-s+s*j/n*.96,ww=s*.21*Math.pow(j/n,.85)*(1+.22*Math.sin(j*5+ph));if(d>0){c.lineTo(x+ww,yy+s*.022);c.lineTo(x+ww*.55,yy-s*.004)}else{c.lineTo(x-ww*.55,yy-s*.004);c.lineTo(x-ww,yy+s*.022)}}c.fill();c.fillRect(x-s*.012,base-s*.05,s*.024,s*.08)};
-    const mist=(y,hh,col)=>{const m=c.createLinearGradient(0,y-hh,0,y+hh);m.addColorStop(0,col+'0)');m.addColorStop(.5,col+'.85)');m.addColorStop(1,col+'0)');c.fillStyle=m;c.fillRect(0,y-hh,w,hh*2)};
-    for(const[n,s,col,blur,y,mc]of[[46,300,'#0f3126',5,.735,'rgba(22,62,48,'],[30,440,'#0a231b',3,.75,'rgba(16,48,37,'],[15,640,'#06170f',2,.775,'rgba(9,30,22,']]){
-      c.filter=`blur(${blur}px)`;for(let i=0;i<n;i++){const x=w*(i+rnd(.8))/n,edge=Math.abs(x/w-.5)*2;if(n===15&&edge<.42)continue;fir(x,h*y,s*rnd(1.12,.66)*(.72+.42*edge),col)}c.filter='none';mist(h*y,150,mc)}
-    const r=c.createRadialGradient(w/2,h*.6,0,w/2,h*.6,h*.62);r.addColorStop(0,'rgba(200,160,95,.17)');r.addColorStop(.5,'rgba(150,100,50,.08)');r.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=r;c.fillRect(0,0,w,h);
-  });bg.matrixAutoUpdate=true;scene.background=bg;
+  setBackground();
 }
+/* ---- sfondi: ognuno porta con sé il colore delle luci di contorno e della foschia ---- */
+const fir=(c,x,base,s,col)=>{c.fillStyle=col;const n=15,ph=rnd(9);c.beginPath();c.moveTo(x,base-s);for(const d of[1,-1])for(let k=1;k<=n;k++){const j=d>0?k:n+1-k,yy=base-s+s*j/n*.96,ww=s*.21*Math.pow(j/n,.85)*(1+.22*Math.sin(j*5+ph));if(d>0){c.lineTo(x+ww,yy+s*.022);c.lineTo(x+ww*.55,yy-s*.004)}else{c.lineTo(x-ww*.55,yy-s*.004);c.lineTo(x-ww,yy+s*.022)}}c.fill();c.fillRect(x-s*.012,base-s*.05,s*.024,s*.08)};
+// disegna su un livello a parte e lo sfoca una volta sola
+const softly=(c,px,f,mode='source-over')=>{const l=document.createElement('canvas');l.width=c.canvas.width;l.height=c.canvas.height;f(l.getContext('2d'));c.save();c.globalCompositeOperation=mode;c.filter=`blur(${px}px)`;c.drawImage(l,0,0);c.restore()};
+const starsBg=(c,w,h,n,top=.55)=>{for(let i=0;i<n;i++){c.fillStyle=`rgba(255,248,230,${rnd(.9,.15)})`;c.beginPath();c.arc(rnd(w),rnd(h*top),Math.pow(Math.random(),3)*w*.0011+w*.0004,0,7);c.fill()}};
+const halo=(c,x,y,r,rgb,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(.4,`rgba(${rgb},${a*.3})`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+function woods(c,w,h,{sky,trees,mist,glow='200,160,95',behind}){
+  const k=w/2048,g=c.createLinearGradient(0,0,0,h);[0,.35,.66,.76,1].forEach((t,i)=>g.addColorStop(t,sky[i]));c.fillStyle=g;c.fillRect(0,0,w,h);behind?.(c,w,h,k);
+  [[46,300,5,.735],[30,440,3,.75],[15,640,2,.775]].forEach(([n,s,blur,y],l)=>{softly(c,blur*k,c=>{for(let i=0;i<n;i++){const x=w*(i+rnd(.8))/n,edge=Math.abs(x/w-.5)*2;if(l===2&&edge<.42)continue;fir(c,x,h*y,s*k*rnd(1.12,.66)*(.72+.42*edge),trees[l])}});
+    const hh=150*k,m=c.createLinearGradient(0,h*y-hh,0,h*y+hh);m.addColorStop(0,`rgba(${mist[l]},0)`);m.addColorStop(.5,`rgba(${mist[l]},.85)`);m.addColorStop(1,`rgba(${mist[l]},0)`);c.fillStyle=m;c.fillRect(0,h*y-hh,w,hh*2)});
+  const d=c.createRadialGradient(w/2,h*.6,0,w/2,h*.6,h*.62);d.addColorStop(0,`rgba(${glow},.17)`);d.addColorStop(.5,`rgba(${glow},.05)`);d.addColorStop(1,`rgba(${glow},0)`);c.fillStyle=d;c.fillRect(0,0,w,h);
+}
+const ridge=(c,w,h,y,amp,seed,col,snow)=>{const P=[];for(let i=0;i<=64;i++){const x=i/64,v=Math.abs(Math.sin(x*7+seed))*.55+Math.abs(Math.sin(x*17+seed*2))*.28+Math.abs(Math.sin(x*41+seed*3))*.12;P.push([x*w,h*(y-amp*v)])}
+  c.fillStyle=col;c.beginPath();c.moveTo(0,h);P.forEach(p=>c.lineTo(...p));c.lineTo(w,h);c.fill();
+  if(snow){c.save();c.clip();const g=c.createLinearGradient(0,h*(y-amp),0,h*(y-amp*.25));g.addColorStop(0,snow);g.addColorStop(1,'rgba(200,220,255,0)');c.fillStyle=g;P.forEach(([x,yy],i)=>{if(i%2||!P[i+1])return;c.beginPath();c.moveTo(x,yy-2);c.lineTo(x+w*.03,yy+h*.14);c.lineTo(x+w*.008,yy+h*.07);c.lineTo(x-w*.012,yy+h*.12);c.fill()});c.restore()}};
+const BACKGROUNDS={
+  bosco:{n:'Bosco',rim:'#9fd0ff',hemi:'#8fc0ab',fog:'#0c261d',draw:(c,w,h)=>woods(c,w,h,{sky:['#020806','#05140f','#143a2d','#0d2a20','#030a07'],trees:['#0f3126','#0a231b','#06170f'],mist:['22,62,48','16,48,37','9,30,22']})},
+  aurora:{n:'Aurora',rim:'#7dffd0',hemi:'#7fd0c4',fog:'#08202a',draw:(c,w,h)=>woods(c,w,h,{sky:['#02050d','#061626','#0f3240','#0a222c','#03090c'],trees:['#0c2a34','#071c24','#041115'],mist:['20,66,72','12,44,50','7,24,28'],glow:'150,190,150',behind:(c,w,h,k)=>{starsBg(c,w,h,Math.round(500*k)+60);
+    softly(c,7*k,c=>{c.globalCompositeOperation='lighter';for(const[y,amp,len,ph,a,b]of[[.4,.07,.34,.4,'70,255,170','70,120,255'],[.5,.05,.26,2.4,'90,255,200','170,90,255'],[.33,.06,.24,4.1,'60,230,190','120,90,240']])for(let x=-20;x<w+20;x+=7*k+1){const u=x/w,yy=h*(y+amp*Math.sin(u*5+ph)+amp*.5*Math.sin(u*13+ph*2)),L=h*len*(.6+.4*Math.sin(u*29+ph)),q=.1*(.55+.45*Math.sin(u*9+ph*3))+.02,g=c.createLinearGradient(0,yy-L,0,yy+h*.03);g.addColorStop(0,`rgba(${b},0)`);g.addColorStop(.45,`rgba(${b},${q*.55})`);g.addColorStop(.88,`rgba(${a},${q*1.5})`);g.addColorStop(1,`rgba(${a},0)`);c.fillStyle=g;c.fillRect(x,yy-L,7*k+3,L+h*.03)}},'lighter')}})},
+  luna:{n:'Luna',rim:'#a9c8ff',hemi:'#8fa9d0',fog:'#0c1a30',draw:(c,w,h)=>woods(c,w,h,{sky:['#03060f','#0a1732','#2c476e','#182b48','#050a13'],trees:['#14263f','#0c1a2e','#070f1c'],mist:['50,78,116','26,44,72','12,22,38'],glow:'190,170,130',behind:(c,w,h,k)=>{starsBg(c,w,h,Math.round(600*k)+70);halo(c,w*.615,h*.27,h*.42,'190,210,255',.42);const g=c.createRadialGradient(w*.609,h*.26,0,w*.615,h*.27,w*.021);g.addColorStop(0,'#fffdf2');g.addColorStop(1,'#d9dff0');c.fillStyle=g;c.beginPath();c.arc(w*.615,h*.27,w*.021,0,7);c.fill();c.fillStyle='rgba(150,165,200,.28)';for(const[x,y,r]of[[-.4,-.2,.24],[.25,.3,.3],[.3,-.4,.14],[-.2,.45,.16]]){c.beginPath();c.arc(w*(.615+x*.021),h*.27+y*w*.021,r*w*.021,0,7);c.fill()}
+    softly(c,2*k,c=>{ridge(c,w,h,.72,.34,1.7,'#24395c','rgba(214,228,255,.75)');ridge(c,w,h,.75,.22,4.2,'#182a47','rgba(180,204,245,.5)')})}})},
+  paese:{n:'Paese',rim:'#ffd39a',hemi:'#9db2cc',fog:'#101f33',draw:(c,w,h)=>{woods(c,w,h,{sky:['#04070f','#0b1830','#33486a','#22344f','#070d17'],trees:['#1a2c45','#122137','#0a1424'],mist:['64,84,112','34,50,76','16,26,42'],glow:'230,170,90',behind:(c,w,h,k)=>{starsBg(c,w,h,Math.round(420*k)+50);softly(c,3*k,c=>ridge(c,w,h,.72,.17,2.9,'#2a3f60','rgba(214,228,255,.4)'))}});
+    const k=w/2048;for(const[row,y,sc,wall,roof]of[[0,.742,.8,'#1b2539','#8fa3bf'],[1,.775,1.15,'#141b2b','#b9c8dc']])for(let i=0;i<15;i++){const x=w*(i+.2+rnd(.5))/15,W=rnd(78,52)*k*sc,H=rnd(58,38)*k*sc,b=h*y+rnd(10)*k;if(row&&Math.abs(x/w-.5)<.09)continue;const church=row===0&&i%7===3;halo(c,x+W/2,b-H*.4,W*1.5,'255,180,90',.3);c.fillStyle=wall;c.fillRect(x,b-H,W,H);c.fillStyle=roof;c.beginPath();c.moveTo(x-W*.12,b-H);c.lineTo(x+W/2,b-H-W*.55);c.lineTo(x+W*1.12,b-H);c.fill();
+      if(church){c.fillStyle=wall;c.fillRect(x+W*.32,b-H*2.6,W*.36,H*2);c.fillStyle=roof;c.beginPath();c.moveTo(x+W*.24,b-H*2.6);c.lineTo(x+W/2,b-H*4.2);c.lineTo(x+W*.76,b-H*2.6);c.fill();c.fillStyle='#ffd58a';c.fillRect(x+W*.44,b-H*2.3,W*.12,H*.4)}
+      c.fillStyle='#ffc766';for(const u of[.18,.6])if(Math.random()<.85)c.fillRect(x+W*u,b-H*.66,W*.2,H*.3)}
+    const g=c.createLinearGradient(0,h*.76,0,h*.86);g.addColorStop(0,'rgba(120,145,180,0)');g.addColorStop(.35,'rgba(86,108,142,.55)');g.addColorStop(1,'rgba(8,14,25,1)');c.fillStyle=g;c.fillRect(0,h*.76,w,h*.24)}},
+  tramonto:{n:'Tramonto',rim:'#ffb08a',hemi:'#d09a86',fog:'#2a0f14',draw:(c,w,h)=>woods(c,w,h,{sky:['#0f050c','#3d1120','#b3502f','#5e2022','#0f0506'],trees:['#5a1d22','#350f17','#1b070b'],mist:['176,86,54','98,36,34','42,13,16'],glow:'255,170,90',behind:(c,w,h,k)=>{starsBg(c,w,h,Math.round(200*k)+30,.3);halo(c,w*.5,h*.68,h*.6,'255,170,90',.42);softly(c,3*k,c=>ridge(c,w,h,.72,.2,3.6,'#71282a'))}})},
+  tinta:{n:'Tinta unita',draw:(c,w,h)=>{const a=new THREE.Color(CONFIG.bg.color),m=(f)=>'#'+a.clone().multiplyScalar(f).getHexString(),g=c.createRadialGradient(w/2,h*.55,0,w/2,h*.55,h*.95);g.addColorStop(0,m(1));g.addColorStop(.5,m(.42));g.addColorStop(1,m(.07));c.fillStyle=g;c.fillRect(0,0,w,h)}},
+  foto:{n:'La tua foto'}
+};
+const grain=(c,w,h)=>{const d=c.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=rnd(2.5,-2.5);a[i]+=n;a[i+1]+=n;a[i+2]+=n}c.putImageData(d,0,0)};
+let bgPhoto=null,bgJob=0;                                              // bgPhoto: {blob, bmp}
+// la foto viene un po' scurita ai bordi e in basso, così albero e scritta restano leggibili
+const drawPhotoBg=(c,w,h,b)=>{const B=CONFIG.bg.blur*w/900,o=B*2;c.save();if(B)c.filter=`blur(${B}px)`;c.drawImage(b,-o,-o,w+o*2,h+o*2);c.restore();
+  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(4,8,7,.55)');g.addColorStop(.3,'rgba(4,8,7,.2)');g.addColorStop(.68,'rgba(4,8,7,.3)');g.addColorStop(1,'rgba(4,8,7,.88)');c.fillStyle=g;c.fillRect(0,0,w,h)};
+function setBackground(){
+  const B=CONFIG.bg;if(!BACKGROUNDS[B.name]||(B.name==='foto'&&!bgPhoto))return paintBackground('bosco');
+  paintBackground(B.name);
+}
+function paintBackground(name){
+  const D=BACKGROUNDS[name],old=scene.background;let t;
+  if(name==='foto'){const b=bgPhoto.bmp,k=Math.min(1,2048/Math.max(b.width,b.height));t=canvasTexture(Math.round(b.width*k),Math.round(b.height*k),(c,w,h)=>drawPhotoBg(c,w,h,b))}
+  else t=canvasTexture(2048,1280,(c,w,h)=>{D.draw(c,w,h);grain(c,w,h)});
+  t.matrixAutoUpdate=true;scene.background=t;old?.dispose?.();
+  const tone=name==='tinta'?new THREE.Color(CONFIG.bg.color):null;                 // con la tinta unita le luci ne riprendono il colore
+  if(rim){rim.color.set(tone?tone.clone().lerp(new THREE.Color('#ffffff'),.6):D.rim||'#cfe0ff');hemi.color.set(tone?tone.clone().lerp(new THREE.Color('#ffffff'),.45):D.hemi||'#a9b8b4');scene.fog.color.set(tone?tone.clone().multiplyScalar(.25):D.fog||'#10181a');if(composer)fitBackground()}
+}
+async function useBgPhoto(blob){bgPhoto?.bmp.close?.();bgPhoto={blob,bmp:await createImageBitmap(blob)}}
+function fitBackground(){const b=scene.background;if(!b)return;const k=(VW()/VH())/(b.image.width/b.image.height);b.repeat.set(Math.min(1,k),Math.min(1,1/k));b.offset.set((1-b.repeat.x)/2,(1-b.repeat.y)*(CONFIG.bg.name==='foto'?.5:.3))}
+function bgUI(){
+  const cur=CONFIG.bg.name,box=$('bgs');if(!box.children.length){box.innerHTML=Object.entries(BACKGROUNDS).map(([k,d])=>`<button data-bg="${k}"><canvas width="240" height="150"></canvas>${d.n}</button>`).join('');for(const b of box.children)if(b.dataset.bg!=='foto')BACKGROUNDS[b.dataset.bg].draw(b.firstChild.getContext('2d'),240,150)}
+  for(const b of box.children){const k=b.dataset.bg;b.setAttribute('aria-pressed',k===cur);if(k==='foto'){b.hidden=!bgPhoto;if(bgPhoto&&b.dataset.v!==String(bgJob)){b.dataset.v=bgJob;const c=b.firstChild.getContext('2d'),m=bgPhoto.bmp,s=Math.max(240/m.width,150/m.height);c.drawImage(m,120-m.width*s/2,75-m.height*s/2,m.width*s,m.height*s)}}}
+  $('bg-color-row').hidden=cur!=='tinta';$('bg-blur-row').hidden=cur!=='foto';
+}
+const chooseBg=k=>{CONFIG.bg.name=k;setBackground();bgUI();save()};
 function setupLights(){
   scene.add(hemi=new THREE.HemisphereLight('#8fc0ab','#3a2410',.55));
   key=new THREE.DirectionalLight('#ffe0b0',2.5);key.position.set(-20,27,27);key.target.position.set(0,-3,0);scene.add(key,key.target);
@@ -621,8 +682,8 @@ function step(dt,draw=true){
 
   spread+=((treeMode?0:1)-spread)*ease(1.7);const px=renderer.domElement.height/(2*tan);
   core.scale.setScalar(Math.max(.001,1-spread*1.6));core.visible=spread<.62;trunk.scale.set(core.scale.x,1,core.scale.x);trunk.visible=core.visible;
-  floor.material.opacity=1-spread;shade.material.opacity=.62*(1-spread);if(mirror){mirror.visible=spread<.85;mirror.material.uniforms.k.value=1-spread}
-  scene.backgroundIntensity=(1-.5*spread)*(.4+.6*ss(.3,1,STATE.power));
+  const fl=CONFIG.bg.floor?1:0;floor.material.opacity=(1-spread)*fl;shade.material.opacity=.62*(1-spread)*(fl||.6);if(mirror){mirror.visible=spread<.85&&!!fl;mirror.material.uniforms.k.value=1-spread}
+  scene.backgroundIntensity=CONFIG.bg.light*(1-.5*spread)*(.4+.6*ss(.3,1,STATE.power));
   $('title-container').classList.toggle('away',focus||treeMode&&STATE.zoom<.72);                       // da vicino la scritta lascia spazio all'albero
   // la stella: in cima all'albero, poi al centro della galassia
   star.position.y=(TREE.y+TREE.h+1.3)*(1-spread)+GAL_Y*spread;star.body.rotation.y=-STATE.rot.y+Math.sin(time*.5)*.32;star.body.rotation.x=-STATE.rot.x*spread;star.scale.setScalar(1+spread*.25);
@@ -658,8 +719,7 @@ function step(dt,draw=true){
   if(draw)composer.render(dt);
 }
 function resize(){const W=VW(),H=VH();renderer.setSize(W,H,!REC);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(W,H);
-  // lo sfondo riempie lo schermo senza deformarsi
-  const b=scene.background,k=(W/H)/(2048/1280);if(b){b.repeat.set(Math.min(1,k),Math.min(1,1/k));b.offset.set((1-b.repeat.x)/2,(1-b.repeat.y)*.3)}}
+  fitBackground()}
 
 /* ================= 8. Musica: il tuo MP3 oppure un carillon ================= */
 const bgmAudio=$('bgm');let hasMusic=false,playing=false,ctx,out,loopT,nextT,idx;
@@ -781,7 +841,7 @@ async function makeGift(){
   try{
     const photos=[];for(const p of particleSystem.filter(p=>p.id)){const t=await toCanvas(p.blob,1280),j=await toBlob(t.image,.82);t.dispose();photos.push({src:await dataURL(j),cap:p.cap||''})}
     const heavy=musicBlob&&musicBlob.size>15e6,music=musicBlob&&!heavy?{src:await dataURL(musicBlob),name:String(hasMusic)}:null,{camera:_,...config}=CONFIG;
-    const json=JSON.stringify({config,photos,music}).replace(/</g,'\\u003c'),web=t=>t.replaceAll('"./vendor/npm/','"'+CDN).replaceAll('./vendor/fonts.css',FONTS.replaceAll('&','&amp;'));
+    const json=JSON.stringify({config,photos,music,bg:CONFIG.bg.name==='foto'&&bgPhoto?await dataURL(bgPhoto.blob):null}).replace(/</g,'\\u003c'),web=t=>t.replaceAll('"./vendor/npm/','"'+CDN).replaceAll('./vendor/fonts.css',FONTS.replaceAll('&','&amp;'));
     const html='<!DOCTYPE html>\n<html lang="it"><head><meta charset="utf-8">'+web(TEMPLATE.head)+'</head>\n<body class="gift dark">\n<script type="application/json" id="gift-data">'+json+'<'+'/script>\n'+web(TEMPLATE.body)+'\n</body></html>';
     const to=slug(CONFIG.gift.to);
     showResult(new Blob([html],{type:'text/html'}),`albero-di-natale${to?'-per-'+to:''}.html`,'Il regalo è pronto',`${photos.length?`Contiene ${photos.length} foto`:'Non hai aggiunto foto tue, quindi contiene le cartoline di esempio'}${music?' e la tua musica':heavy?'; il tuo brano è troppo pesante, quindi suonerà il carillon':' e il carillon'}. Su WhatsApp mandalo come documento.`);
@@ -842,7 +902,7 @@ window.onBack=()=>{const d=document.querySelector('dialog[open]');if(!$('rec').h
 let toastT;function toast(t,ms=5000){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,ms)}
 function applyTextConfig(){const c=CONFIG.text,f=FONT_STYLES[c.font]||FONT_STYLES[0],e=$('title-container');$('line1').textContent=c.l1;$('line2').textContent=c.l2;Object.assign(e.style,{fontFamily:f[1],fontWeight:f[2],fontStyle:f[3]||'normal'});for(const[k,v]of[['--c',c.color],['--fs',c.size],['--tx',c.x],['--ty',c.y]])e.style.setProperty(k,v)}
 function toggleUI(){const h=document.body.classList.toggle('ui-hidden');$('show-ui').hidden=!h}
-const panel=open=>{$('left-sidebar').classList.toggle('panel-hidden',!open);$('open-panel').hidden=open};
+const panel=open=>{if(open)bgUI();$('left-sidebar').classList.toggle('panel-hidden',!open);$('open-panel').hidden=open};
 let drag=null;const ptr=new Map();
 function initDraggableTitle(){
   const e=$('title-container');let s=null;
@@ -854,7 +914,7 @@ function setupEvents(){
   addEventListener('resize',resize);
   // cursori: id, dove salvare, come mostrare, cosa rifare
   const it=n=>n.toLocaleString('it-IT',{maximumFractionDigits:2}),x=v=>'× '+it(v),pc=v=>Math.round(v*100)+'%';let heavy;const later=f=>()=>{clearTimeout(heavy);heavy=setTimeout(f,120)};
-  for(const[id,o,k,show,after]of[['ts',CONFIG.text,'size',pc,applyTextConfig],['vol',CONFIG,'volume',pc,()=>{bgmAudio.volume=CONFIG.volume;if(out)out.gain.value=CONFIG.volume}],['count',CONFIG.particles,'count',it,later(createParticles)],['dust',CONFIG.particles,'dust',it,later(createDust)],['snow',CONFIG.snow,'count',it,later(createSnow)],['ssize',CONFIG.snow,'size',x],['sspeed',CONFIG.snow,'speed',x],['rot',CONFIG.interaction,'rotationSpeed',x],['sec',CONFIG.slide,'sec',v=>it(v)+' s']]){
+  for(const[id,o,k,show,after]of[['ts',CONFIG.text,'size',pc,applyTextConfig],['vol',CONFIG,'volume',pc,()=>{bgmAudio.volume=CONFIG.volume;if(out)out.gain.value=CONFIG.volume}],['count',CONFIG.particles,'count',it,later(createParticles)],['dust',CONFIG.particles,'dust',it,later(createDust)],['snow',CONFIG.snow,'count',it,later(createSnow)],['ssize',CONFIG.snow,'size',x],['sspeed',CONFIG.snow,'speed',x],['rot',CONFIG.interaction,'rotationSpeed',x],['sec',CONFIG.slide,'sec',v=>it(v)+' s'],['bglight',CONFIG.bg,'light',pc],['bgblur',CONFIG.bg,'blur',it,later(setBackground)]]){
     const e=$(id),w=()=>$(id+'-o').textContent=show(o[k]);e.value=o[k];w();e.addEventListener('input',()=>{o[k]=+e.value;w();after?.();save()});e.addEventListener('pointerup',()=>e.blur())}
   $('tf').innerHTML=FONT_STYLES.map((f,i)=>`<option value="${i}">${f[0]}</option>`).join('');
   for(const[id,k,num]of[['t1','l1'],['t2','l2'],['tf','font',1],['tc','color']]){const e=$(id);e.value=CONFIG.text[k];e.addEventListener('input',()=>{CONFIG.text[k]=num?+e.value:e.value;applyTextConfig();save()})}
@@ -898,6 +958,10 @@ function setupEvents(){
   // foto
   for(const id of['file-photos','add-dock','add-manager'])$(id).addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addFiles(f)});
   $('prev').onclick=()=>{stopSlide();browse(-1)};$('next').onclick=()=>{stopSlide();browse(1)};$('slide').onclick=toggleSlide;$('slide-start').onclick=startSlide;
+  $('bgs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.bg;if(k)chooseBg(k)});
+  $('bgcolor').value=CONFIG.bg.color;$('bgcolor').addEventListener('input',e=>{CONFIG.bg.color=e.target.value;save();later(()=>{setBackground();const c=$('bgs').querySelector('[data-bg=tinta] canvas');BACKGROUNDS.tinta.draw(c.getContext('2d'),240,150)})()});
+  $('bgfloor').checked=CONFIG.bg.floor;$('bgfloor').addEventListener('change',e=>{CONFIG.bg.floor=e.target.checked;save()});
+  $('file-bg').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await toCanvas(f,2048),b=await toBlob(t.image,.86);t.dispose();await useBgPhoto(b);bgJob++;chooseBg('foto');if(!await saveMusicToDB({id:'bg',blob:b}))toast('Sfondo cambiato, ma questo browser non lo conserverà dopo la chiusura.')}catch(err){console.warn(err);toast('Questa immagine non è leggibile: prova con JPG o PNG.')}});
   $('gate').onclick=lightUp;$('dedica').onclick=hideDedica;$('btn-msg').onclick=()=>showDedica(false);$('btn-gift').onclick=()=>$('gift-dialog').showModal();
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
   for(const[id,k]of[['g-to','to'],['g-from','from'],['g-msg','msg']]){const e=$(id);e.value=CONFIG.gift[k];e.addEventListener('input',()=>{CONFIG.gift[k]=e.value;giftUI();save()})}
@@ -923,13 +987,15 @@ function renderManager(){const mine=particleSystem.filter(p=>p.id);$('photo-grid
 async function init(){
   applyTextConfig();document.body.classList.toggle('gift',!!GIFT);if(!GIFT)document.body.classList.remove('dark');
   try{initThree()}catch(e){console.warn(e);window.__ready=true;fail('Questo browser non riesce a disegnare in 3D. Prova con Chrome, Edge o Safari aggiornati.');return}
-  setupEnvironment();setupLights();setupPostProcessing();createProps();createParticles();createDust();createSnow();createDefaultPhotos();layoutPhotos();
+  setupLights();setupEnvironment();setupPostProcessing();createProps();createParticles();createDust();createSnow();createDefaultPhotos();layoutPhotos();
   camera.position.z=CONFIG.camera.z*1.4;setQuality(SMALL?2:0);setupEvents();initDraggableTitle();updatePlayBtnUI();giftUI();panel(innerWidth>900&&!GIFT&&!CONFIG.open.dark);setMode('TREE');if(GIFT||CONFIG.open.dark)goDark();
   window.__ready=true;$('loader').hidden=true;requestAnimationFrame(animate);
   try{if(Date.now()-sessionStorage.getItem('cam')<25000)toast('Se hai dato il permesso, tocca di nuovo il pulsante con la mano per avviare la webcam.',8000);sessionStorage.removeItem('cam')}catch{}
+  if(GIFT?.bg)try{await useBgPhoto(fromDataURL(GIFT.bg));setBackground()}catch(e){console.warn(e)}
   if(GIFT){for(const[i,p]of GIFT.photos.entries())try{await createPhoto(fromDataURL(p.src),'g'+i,false,p.cap)}catch(e){console.warn(e)}if(!particleSystem.length)createDefaultPhotos();layoutPhotos();if(GIFT.music)setMusic({blob:fromDataURL(GIFT.music.src),name:GIFT.music.name});return}
   if(document.querySelector('link[rel=manifest]')&&isSecureContext)navigator.serviceWorker?.register('sw.js').catch(()=>{});
   await initDB();
+  const bp=await loadMusicFromDB('bg');if(bp?.blob)try{await useBgPhoto(bp.blob);if(CONFIG.bg.name==='foto')setBackground();if(!$('left-sidebar').classList.contains('panel-hidden'))bgUI()}catch(e){console.warn(e)}
   const ps=await loadPhotosFromDB();if(Array.isArray(ps)&&ps.length){for(const p of ps){try{await createPhoto(p.blob,p.id,false,p.cap)}catch{}if(particleSystem.length%8===1)layoutPhotos()}if(!particleSystem.length)createDefaultPhotos();layoutPhotos()}
   const ms=await loadMusicFromDB();if(ms?.blob)setMusic(ms);
 }
