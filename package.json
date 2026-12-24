@@ -4,5 +4,8 @@
   "type": "module",
   "dependencies": {
     "@netlify/blobs": "^10.0.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist && mkdir dist && cp -r *.html *.webmanifest *.jpg *.png sw.js hands vendor _headers dist/"
   }
 }
