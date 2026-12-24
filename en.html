@@ -1055,7 +1055,7 @@ async function makeLink(){
     const id=new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+b64(crypto.getRandomValues(new Uint8Array(15)));
     for(let i=0;i<n;i++){say('Carico il regalo: {n}%',{n:Math.round(i/n*100)});
       await again(async()=>{const q=await fetch(`${API}/api/regalo/${id}/${i}`,{method:'PUT',headers:{'content-type':'application/octet-stream'},body:all.slice(i*S,(i+1)*S)});if(q.ok||q.status===409)return;throw Object.assign(new Error(q.status===429?t('Troppi regali in poco tempo. Aspetta un minuto e riprova.'):'rete'),{final:q.status===429,show:q.status===429})})}
-    const url=`${API?SITE:location.origin}/${I18N.lang==='it'?'':I18N.lang+'.html'}#r=${id}.${n}.${b64(raw)}`,to=CONFIG.gift.to.trim();
+    const url=`${API?SITE:location.origin}/${API||I18N.lang==='it'?'':I18N.lang+'.html'}#r=${id}.${n}.${b64(raw)}`,to=CONFIG.gift.to.trim();
     showLink(url,[...contents(photos.length,music,heavy),t('Chi ha questo link può vedere il regalo, quindi mandalo solo a chi vuoi.')].join(I18N.lang==='zh'?'':' '),to);
   }catch(e){console.warn(e);toast(e.show?e.message:'Non sono riuscito a creare il link. Controlla la connessione e riprova.',8000)}
   b.disabled=false;say('Crea il link');
