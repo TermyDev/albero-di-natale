@@ -151,7 +151,7 @@ textarea.input-glass{min-height:96px;padding:10px 12px;resize:vertical;line-heig
   <button class="elegant-btn" id="g-try" style="width:100%">Guarda l'anteprima</button>
   <div class="gift-way" id="way-link"><h3>Un link</h3><p class="note">Il modo più semplice: si apre con un tocco su qualsiasi telefono o computer. Foto, dedica e musica vengono caricate cifrate, e le vede solo chi ha il link. Dura 60 giorni.</p>
     <button class="elegant-btn main" id="l-make">Crea il link</button></div>
-  <div class="gift-way" id="way-site" hidden><h3>Un link</h3><p class="note">Il link si crea dal sito: qui la pagina non può caricare le foto.</p><a class="elegant-btn" href="https://albero-di-natale-3d.netlify.app" target="_blank" rel="noopener">Vai al sito</a></div>
+  <div class="gift-way" id="way-site" hidden><h3>Un link</h3><p class="note">Si apre con un tocco su qualsiasi telefono o computer, con le tue foto dentro. Si crea dal sito.</p><a class="elegant-btn" href="https://albero-di-natale-3d.netlify.app" target="_blank" rel="noopener">Vai al sito</a></div>
   <div class="gift-way"><h3>Un video</h3><p class="note">In verticale, con la musica: va bene per WhatsApp e storie.</p>
     <div class="row"><label for="vdur">Durata</label><output id="vdur-o"></output><input type="range" id="vdur" min="15" max="60" step="5"></div>
     <div class="row"><label for="vsec">Tempo per ogni foto</label><output id="vsec-o"></output><input type="range" id="vsec" min="2" max="8" step="0.5"></div>
@@ -935,6 +935,7 @@ const slug=t=>(t||'').normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/ +/
 async function makeLink(){
   const b=$('l-make'),say=t=>b.textContent=t,LIMIT=22e6;b.disabled=true;say('Preparo le foto');
   try{
+    await loaded;while(adding)await new Promise(r=>setTimeout(r,200));
     const mine=particleSystem.filter(p=>p.id),files=[];let at=0;const add=f=>{const e={at,len:f.size,type:f.type};files.push(f);at+=f.size;return e};
     const big=mine.length>60?900:mine.length>30?1100:1400,photos=[];for(const p of mine){const t=await toCanvas(p.blob,big),j=await toBlob(t.image,.8);t.dispose();photos.push({cap:p.cap||'',file:add(j)})}
     const heavy=musicBlob&&musicBlob.size>9e6,music=musicBlob&&!heavy?{name:String(hasMusic),file:add(musicBlob)}:null,bg=CONFIG.bg.name==='foto'&&bgPhoto?add(bgPhoto.blob):null,{camera:_,...config}=CONFIG;
@@ -946,7 +947,7 @@ async function makeLink(){
     for(let i=0;i<n;i++){say(`Carico il regalo: ${Math.round(i/n*100)}%`);
       await again(async()=>{const q=await fetch(`${API}/api/regalo/${id}/${i}`,{method:'PUT',headers:{'content-type':'application/octet-stream'},body:all.slice(i*S,(i+1)*S)});if(q.ok||q.status===409)return;throw Object.assign(new Error(q.status===429?'Troppi regali in poco tempo. Aspetta un minuto e riprova.':'rete'),{final:q.status===429,show:q.status===429})})}
     const url=`${SITE==location.origin||!API?location.origin+'/':SITE+'/'}#r=${id}.${n}.${b64(raw)}`,to=CONFIG.gift.to.trim();
-    showLink(url,`${photos.length?`Contiene ${photos.length} ${photos.length===1?'foto':'foto'}`:'Non hai aggiunto foto tue, quindi mostra le cartoline di esempio'}${music?' e la tua musica':heavy?'. Il tuo brano è troppo pesante, quindi suonerà il carillon':' e il carillon'}. Chi ha questo link può vedere il regalo, quindi mandalo solo a chi vuoi.`,to);
+    showLink(url,`${photos.length?`Contiene ${photos.length} foto`:`Contiene l'albero${CONFIG.gift.msg.trim()?', la dedica':''}`}${music?' e la tua musica':heavy?'. Il tuo brano è troppo pesante, quindi suonerà il carillon':' e il carillon'}. Chi ha questo link può vedere il regalo, quindi mandalo solo a chi vuoi.`,to);
   }catch(e){console.warn(e);toast(e.show?e.message:'Non sono riuscito a creare il link. Controlla la connessione e riprova.',8000)}
   b.disabled=false;say('Crea il link');
 }
@@ -958,12 +959,13 @@ async function shareLink(){if(window.Nativo?.condividi)window.Nativo.condividi(r
 async function makeGift(){
   const b=$('g-make');b.disabled=true;b.textContent='Preparo il file';
   try{
+    await loaded;while(adding)await new Promise(r=>setTimeout(r,200));
     const photos=[];for(const p of particleSystem.filter(p=>p.id)){const t=await toCanvas(p.blob,1280),j=await toBlob(t.image,.82);t.dispose();photos.push({src:await dataURL(j),cap:p.cap||''})}
     const heavy=musicBlob&&musicBlob.size>15e6,music=musicBlob&&!heavy?{src:await dataURL(musicBlob),name:String(hasMusic)}:null,{camera:_,...config}=CONFIG;
     const json=JSON.stringify({config,photos,music,bg:CONFIG.bg.name==='foto'&&bgPhoto?await dataURL(bgPhoto.blob):null}).replace(/</g,'\\u003c'),web=t=>t.replaceAll('"./vendor/npm/','"'+CDN).replaceAll('./vendor/fonts.css',FONTS.replaceAll('&','&amp;'));
     const html='<!DOCTYPE html>\n<html lang="it"><head><meta charset="utf-8">'+web(TEMPLATE.head)+'</head>\n<body class="gift dark">\n<script type="application/json" id="gift-data">'+json+'<'+'/script>\n'+web(TEMPLATE.body)+'\n</body></html>';
     const to=slug(CONFIG.gift.to);
-    showResult(new Blob([html],{type:'text/html'}),`albero-di-natale${to?'-per-'+to:''}.html`,'Il file è pronto',`${photos.length?`Contiene ${photos.length} foto`:'Non hai aggiunto foto tue, quindi contiene le cartoline di esempio'}${music?' e la tua musica':heavy?'; il tuo brano è troppo pesante, quindi suonerà il carillon':' e il carillon'}. Si apre da un computer; per i telefoni usa il link.`);
+    showResult(new Blob([html],{type:'text/html'}),`albero-di-natale${to?'-per-'+to:''}.html`,'Il file è pronto',`${photos.length?`Contiene ${photos.length} foto`:`Contiene l'albero${CONFIG.gift.msg.trim()?', la dedica':''}`}${music?' e la tua musica':heavy?'; il tuo brano è troppo pesante, quindi suonerà il carillon':' e il carillon'}. Si apre da un computer; per i telefoni usa il link.`);
   }catch(e){console.warn(e);toast('Non sono riuscito a creare il regalo. Riprova.')}b.disabled=false;b.textContent='Scarica il file';
 }
 /* ---- video: la scena viene disegnata fotogramma per fotogramma, quindi è fluida anche su dispositivi lenti ---- */
@@ -1107,6 +1109,7 @@ function setupEvents(){
 function renderManager(){const mine=particleSystem.filter(p=>p.id);$('photo-grid').innerHTML=mine.map((p,i)=>`<div class="photo-item"><img class="photo-thumb" src="${p.thumb}" alt="Foto ${i+1}"><button class="delete-x" data-id="${p.id}" aria-label="Elimina la foto ${i+1}">×</button><input data-cap="${p.id}" maxlength="90" placeholder="Didascalia" aria-label="Didascalia della foto ${i+1}"></div>`).join('');mine.forEach((p,i)=>$('photo-grid').querySelectorAll('[data-cap]')[i].value=p.cap||'');$('empty-note').textContent=mine.length?'':'Non hai ancora aggiunto foto. Ne puoi scegliere tante insieme.';$('clear-all').hidden=!mine.length}
 
 /* ================= 11. Avvio ================= */
+let loadDone;const loaded=new Promise(ok=>loadDone=ok);
 async function init(){
   applyTextConfig();document.body.classList.toggle('gift',!!GIFT);if(!GIFT)document.body.classList.remove('dark');
   try{initThree()}catch(e){console.warn(e);window.__ready=true;fail('Questo browser non riesce a disegnare in 3D. Prova con Chrome, Edge o Safari aggiornati.');return}
@@ -1121,6 +1124,7 @@ async function init(){
   const bp=await loadMusicFromDB('bg');if(bp?.blob)try{await useBgPhoto(bp.blob);if(CONFIG.bg.name==='foto')setBackground();if(!$('left-sidebar').classList.contains('panel-hidden'))bgUI()}catch(e){console.warn(e)}
   const ps=await loadPhotosFromDB();if(Array.isArray(ps)&&ps.length){for(const p of ps){try{await createPhoto(p.blob,p.id,false,p.cap)}catch{}if(particleSystem.length%8===1)layoutPhotos()}if(!particleSystem.length)createDefaultPhotos();layoutPhotos()}
   const ms=await loadMusicFromDB();if(ms?.blob)setMusic(ms);
+  loadDone();
 }
 init();
 Object.assign(window,{setMode,triggerPhotoGrab,readGesture,processGestures,lightUp,startSlide,makeGift,makeLink,makeVideo,videoPlan,__step:step,__state:STATE,__q:setQuality,__o:()=>({floor,shade,mirror,star,starGlow,snow,scene,renderer,composer})});
