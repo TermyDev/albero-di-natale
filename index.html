@@ -402,7 +402,7 @@ const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches, SMALL=Math.min
 const KEY='albero-natale-v1',CDN='https://cdn.jsdelivr.net/npm/',FONTS='https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&family=Cormorant+Garamond:ital,wght@1,500&family=Jost:wght@400;500;600&family=Limelight&family=Mountains+of+Christmas:wght@700&family=Pinyon+Script&family=Playfair+Display:ital,wght@1,600&display=swap';
 // Un "regalo" è questa stessa pagina con i dati dentro; GIFT è null quando la usa chi lo crea
 // Può stare dentro il file oppure arrivare da un link: #r=<codice>.<parti>.<chiave>. La chiave resta dopo il #, quindi il server non la vede mai
-const SITE='https://albero-di-natale-3d.netlify.app',API=location.origin===SITE||/(^localhost|\.pages\.dev)$/.test(location.hostname)?'':SITE;
+const SITE='https://albero-di-natale-3d.netlify.app',API=location.origin===SITE||/(^localhost|\.(pages|workers)\.dev)$/.test(location.hostname)?'':SITE;
 const b64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function again(f,n=3){for(let i=0;;i++)try{return await f()}catch(e){if(e.final||i>=n-1)throw e;await new Promise(r=>setTimeout(r,700*2**i))}}
 async function openLink(hash){

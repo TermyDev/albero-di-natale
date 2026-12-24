@@ -1,0 +1,8 @@
+{
+  // Sito su Cloudflare Workers: file da dist/, regali nello spazio KV "REGALI" (senza id: lo crea Cloudflare alla prima pubblicazione)
+  "name": "albero-di-natale-3d",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-08-01",
+  "assets": { "directory": "./dist" },
+  "kv_namespaces": [{ "binding": "REGALI" }]
+}
