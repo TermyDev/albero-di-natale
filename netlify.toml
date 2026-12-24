@@ -1,5 +1,5 @@
 [build]
-  command = "rm -rf dist && mkdir dist && cp -r index.html sw.js manifest.webmanifest anteprima.jpg *.png hands vendor _headers dist/"
+  command = "rm -rf dist && mkdir dist && cp -r *.html *.webmanifest *.jpg *.png sw.js hands vendor _headers dist/"
   publish = "dist"
 
 [functions]

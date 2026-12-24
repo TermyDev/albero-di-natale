@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title data-a>3D Christmas Tree</title>
+<meta data-a name="claude:search" content="In italiano, inglese e cinese. Albero di Natale 3D interattivo da personalizzare e regalare: foto appese con didascalie, dedica, musica, accensione delle luci con un tocco, presentazione automatica, video verticale. Un abete illuminato su pavimento lucido davanti a un bosco nella nebbia. Si comanda con gesti della mano davanti alla webcam, tastiera, mouse o tocco. Christmas tree greeting card, photo slideshow, Three.js, MediaPipe Hands.">
+<meta data-a name="author" content="TermyDev">
+<meta data-a name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<link data-a rel="stylesheet" href="./vendor/fonts.css">
+<style data-a>
+/* ================= 1. Colori e basi ================= */
+:root{color-scheme:dark;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--bg:#07110d;--glass:rgba(12,26,20,.72);--line:rgba(226,190,110,.24);--gold:#f0c67a;--red:#a81020;--ink:#f6eedb;--soft:#b9c2b4;--panel:288px;--pad:0px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle at 50% 60%,#143a2d,#030a07 70%);color:var(--ink);font:16px/1.45 Jost,"PingFang SC","Microsoft YaHei","Noto Sans SC","Trebuchet MS",sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.glass-panel{background:var(--glass);border:1px solid var(--line);border-radius:16px}
+@media(min-width:901px){.glass-panel{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}}
+.elegant-btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(226,190,110,.08);display:inline-flex;align-items:center;justify-content:center;gap:8px;position:relative}
+.elegant-btn:hover{background:rgba(226,190,110,.2)}
+.elegant-btn:active{transform:translateY(1px)}
+.elegant-btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.elegant-btn:focus-within{outline:2px solid var(--gold)}
+.btn-red{border-color:rgba(196,36,46,.7);background:rgba(196,36,46,.2)}
+.btn-red:hover{background:rgba(196,36,46,.4)}
+body.ui-hidden .ui,body.dark .ui,body.gift .maker{opacity:0;pointer-events:none;visibility:hidden}
+body.gift .maker{display:none!important}
+.ui{transition:opacity .5s}
+body.idle .ui{opacity:0}
+body.idle{cursor:none}
+body.dark #title-container{opacity:0}
+dialog.sheet{border:1px solid var(--line);border-radius:16px;background:#0d1d17;color:var(--ink);width:min(520px,calc(100% - 24px));max-height:88vh;padding:0;overflow-y:auto}
+dialog.sheet::backdrop{background:rgba(3,8,6,.72)}
+.sheet .in{padding:6px 18px 18px}
+textarea.input-glass{min-height:96px;padding:10px 12px;resize:vertical;line-height:1.4;font:inherit;color:inherit}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--gold);flex:none}
+.elegant-btn.main{background:linear-gradient(#f3d08a,#d9a64c);color:#1b1407;border-color:transparent;font-weight:600}
+.gift-way{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.gift-way h3{margin:0;font-size:18px;font-weight:600;color:var(--gold)}
+.gift-way .elegant-btn{width:100%;text-decoration:none;color:inherit}
+.gift-way .elegant-btn.main{color:#1b1407}
+.gift-way summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.en.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#050d09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tree"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta property="og:type" content="website"><meta property="og:locale" content="en_GB"><meta property="og:title" content="A Christmas tree for you"><meta property="og:description" content="Tap to turn on the lights."><meta property="og:url" content="https://albero-di-natale-3d.netlify.app/en.html"><meta property="og:image" content="https://albero-di-natale-3d.netlify.app/anteprima-en.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" hreflang="it" href="https://albero-di-natale-3d.netlify.app/"><link rel="alternate" hreflang="en" href="https://albero-di-natale-3d.netlify.app/en.html"><link rel="alternate" hreflang="zh-Hans" href="https://albero-di-natale-3d.netlify.app/zh.html">
+<style>/* sugli schermi stretti i comandi stanno sopra il badge di Netlify */@media(max-width:820px){:root{--sb:calc(env(safe-area-inset-bottom,0px) + 46px)}}@media(min-width:821px){#webcam-wrapper{bottom:66px}}</style>
+</head>
+<body>
+
+<style data-a>
+#canvas-container{position:fixed;inset:0;touch-action:none;cursor:grab}
+#canvas-container:active{cursor:grabbing}
+#canvas-container canvas{display:block}
+#title-container{position:fixed;left:calc(var(--pad) + (100% - var(--pad))*var(--tx,.5));top:calc(100%*var(--ty,.11));transform:translate(-50%,-50%);text-align:center;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .5s;margin:0;width:max-content;max-width:92vw;--c:#f3d489}
+#title-container.away{opacity:0;pointer-events:none}
+.title-line{display:block;font-weight:inherit;line-height:1.12;color:var(--c);overflow-wrap:anywhere}
+#line1{line-height:1.3;padding:0 .3em;margin:-.1em 0 -.16em;background:linear-gradient(178deg,color-mix(in srgb,var(--c) 35%,#fff) 22%,var(--c) 50%,color-mix(in srgb,var(--c) 68%,#5a2c08) 66%,color-mix(in srgb,var(--c) 60%,#fff) 84%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 5px #000b) drop-shadow(0 0 22px color-mix(in srgb,var(--c) 38%,transparent))}
+#line2{font:italic 500 1em "Cormorant Garamond",Georgia,serif;letter-spacing:.03em;text-shadow:0 1px 8px #000c}
+#line1{font-size:calc(clamp(40px,7vw,84px)*var(--fs,1))}
+#line2{font-size:calc(clamp(19px,2.5vw,30px)*var(--fs,1));opacity:.92}
+#loader{position:fixed;left:50%;top:56%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:14px;color:var(--soft);text-align:center;padding:0 20px;width:min(420px,100%)}
+.spinner{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--gold);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<div data-a id="canvas-container"></div>
+<h1 data-a id="title-container" data-notr><span class="title-line" id="line1">Buon Natale</span><span class="title-line" id="line2">a te e a chi ami</span></h1>
+<div data-a id="loader"><div class="spinner"></div><div id="loader-text">Accendo le luci dell'albero</div></div>
+
+<style data-a>
+#top{position:fixed;top:calc(12px + var(--st));right:12px;display:flex;gap:8px;align-items:center;z-index:5}
+.ico{width:44px;padding:0;background:var(--glass)}
+.ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ico[aria-pressed=true]{background:linear-gradient(#f3d08a,#d9a64c);color:#1b1407}
+#open-panel{position:fixed;top:calc(12px + var(--st));left:12px;z-index:5}
+#show-ui{position:fixed;top:calc(12px + var(--st));right:12px;z-index:6;opacity:.45}
+#dock{position:fixed;bottom:calc(16px + var(--sb));left:calc(var(--pad) + (100% - var(--pad))/2);transform:translateX(-50%);display:flex;padding:5px;gap:4px;z-index:4;max-width:calc(100% - 20px)}
+#dock button{border:0;background:none;border-radius:11px;min-height:46px;padding:3px 18px;line-height:1.2;display:grid;justify-items:center;align-content:center}
+#dock button,#dock .add{white-space:nowrap}
+#dock button small{font-size:13px;color:var(--soft)}
+#dock button:hover{background:rgba(226,190,110,.14)}
+#dock button[aria-pressed=true]{background:linear-gradient(#f3d08a,#d9a64c);color:#1b1407}
+#dock button[aria-pressed=true] small{color:#3d2c0c}
+#dock .add{position:relative;border-left:1px solid var(--line);margin-left:4px;padding:3px 16px;min-height:46px;display:grid;justify-items:center;align-content:center;font-size:13px;line-height:1.2;color:var(--gold);cursor:pointer;border-radius:0 11px 11px 0}
+#dock .add:hover{background:rgba(226,190,110,.14)}
+#dock .add:focus-within{outline:2px solid var(--gold)}
+#dock .add svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#dock .add input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:0}
+#browse{position:fixed;bottom:calc(88px + var(--sb));left:calc(var(--pad) + (100% - var(--pad))/2);transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:4}
+#browse-n{padding:8px 14px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#drop{position:fixed;inset:14px;z-index:20;display:grid;place-items:center;border:2px dashed var(--gold);border-radius:20px;background:rgba(5,16,11,.8);font-size:26px;pointer-events:none}
+@media(max-width:480px){#dock button{padding:3px 13px}#dock .add{padding:3px 11px}#btn-full,body:not(.gift) #btn-msg{display:none}}
+#webcam-wrapper{position:fixed;right:12px;bottom:calc(16px + var(--sb));width:196px;padding:6px;z-index:4}
+#webcam-canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:11px;background:#000}
+#cam-status{font-size:14px;padding:6px 4px 2px;text-align:center}
+#toast{position:fixed;left:calc(var(--pad) + (100% - var(--pad))/2);transform:translateX(-50%);bottom:calc(92px + var(--sb));padding:10px 16px;z-index:8;max-width:min(440px,calc(100% - 24px));text-align:center;background:#10241c}
+@media(max-width:900px){#webcam-wrapper{width:132px;bottom:calc(84px + var(--sb))}#cam-status{font-size:13px}#toast{bottom:calc(210px + var(--sb))}}
+</style>
+<button data-a class="elegant-btn ico ui maker" id="open-panel" aria-label="Apri le impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+<div data-a id="top" class="ui">
+  <button class="elegant-btn ico" id="btn-play" aria-pressed="false" aria-label="Musica" title="Musica"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
+  <button class="elegant-btn ico" id="btn-msg" hidden aria-label="Rileggi la dedica" title="Rileggi la dedica"><svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg></button>
+  <button class="elegant-btn ico maker" id="btn-gift" aria-label="Regala l'albero" title="Regala l'albero"><svg viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-5-7-4-5-1 1 1 5 1 5 1zm0 0c2-5 7-4 5-1-1 1-5 1-5 1z"/></svg></button>
+  <button class="elegant-btn ico" id="btn-cam" aria-pressed="false" aria-label="Gesti con la webcam" title="Gesti con la webcam"><svg viewBox="0 0 24 24"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v8c0 4-2.500 7-6 7-3 0-4.500-1.500-6-4l-2.200-4a1.500 1.500 0 0 1 2.600-1.500L8 14"/></svg></button>
+  <button class="elegant-btn ico" id="btn-full" aria-label="Schermo intero" title="Schermo intero"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="elegant-btn ico" id="btn-hide" aria-label="Nascondi i comandi (H)" title="Nascondi i comandi (H)"><svg viewBox="0 0 24 24"><path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM4 20 20 4"/></svg></button>
+  <claude-share></claude-share>
+</div>
+<button data-a class="elegant-btn ico" id="show-ui" hidden aria-label="Mostra i comandi (H)" title="Mostra i comandi (H)"><svg viewBox="0 0 24 24"><path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/></svg></button>
+<div data-a id="dock" class="glass-panel ui" role="group" aria-label="Forma">
+  <button data-mode="TREE" aria-pressed="true">Albero<small>Spazio</small></button>
+  <button data-mode="SCATTER" aria-pressed="false">Nebulosa<small>Z</small></button>
+  <button data-mode="FOCUS" aria-pressed="false">Foto<small>X</small></button>
+  <label class="add maker" title="Aggiungi foto: puoi sceglierne tante insieme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Aggiungi</span><input type="file" id="add-dock" accept="image/*" multiple aria-label="Aggiungi foto"></label>
+</div>
+<div data-a id="browse" class="ui" hidden><button class="elegant-btn ico" id="prev" aria-label="Foto precedente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="browse-n" class="glass-panel"></span><button class="elegant-btn ico" id="next" aria-label="Foto successiva"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="elegant-btn ico" id="slide" aria-pressed="false" aria-label="Presentazione automatica (P)" title="Presentazione automatica (P)"><svg viewBox="0 0 24 24"><path id="slide-i" d="M8 5l11 7-11 7z"/></svg></button></div>
+<p data-a id="caption" aria-live="polite"></p>
+<style data-a>
+#caption{position:fixed;left:calc(var(--pad) + (100% - var(--pad))/2);top:var(--cap,80%);transform:translateX(-50%);margin:0;width:max-content;max-width:min(640px,calc(100% - 32px));text-align:center;font:italic 500 clamp(21px,2.5vw,29px)/1.2 "Cormorant Garamond",Georgia,serif;color:var(--ink);text-shadow:0 1px 10px #000;opacity:0;transition:opacity .5s;pointer-events:none;overflow-wrap:anywhere;z-index:3}
+#caption.on{opacity:1}
+#github,.source{color:var(--soft);text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+#github{position:fixed;left:16px;bottom:calc(14px + var(--sb));z-index:3;padding:0 6px}
+#github:hover,.source:hover{color:var(--gold)}
+#github svg,.source svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:700px){#github{display:none}}
+#gate{position:fixed;inset:0;z-index:15;border:0;background:radial-gradient(circle at 50% 55%,rgba(3,9,6,.15),rgba(2,6,4,.72));width:100%;display:grid;place-content:center;justify-items:center;gap:20px;transition:opacity .9s;padding:24px;text-align:center}
+#gate.gone{opacity:0;pointer-events:none}
+#gate-to{font:italic 500 clamp(34px,6vw,58px)/1.1 "Cormorant Garamond",Georgia,serif;color:var(--gold);overflow-wrap:anywhere;max-width:90vw}
+#gate-go{font-size:18px;color:var(--ink);display:grid;justify-items:center;gap:14px}
+#gate-go::before{content:"";width:14px;height:14px;border-radius:50%;background:#fff0c9;box-shadow:0 0 14px 5px #ffbe6a,0 0 50px 18px rgba(255,170,70,.35);animation:spark 2s ease-in-out infinite}
+@keyframes spark{50%{opacity:.45;scale:.8}}
+.langs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.langs button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.28);padding:0 6px;font-family:Jost,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+.langs button:hover{background:rgba(226,190,110,.16)}
+.langs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#gate-langs{position:fixed;z-index:16;left:50%;transform:translateX(-50%);bottom:calc(22px + var(--sb));width:min(330px,calc(100% - 40px));transition:opacity .5s}
+#gate.gone+#gate-langs{opacity:0;pointer-events:none}
+/* il cinese non va inclinato */
+:is(#line2,#gate-to,#dedica,#caption)[data-cjk]{font-style:normal;font-family:"Cormorant Garamond","ZCOOL XiaoWei","Songti SC","Noto Serif SC",STSong,serif}
+#dedica{position:fixed;left:calc(var(--pad) + (100% - var(--pad))/2);bottom:calc(104px + var(--sb));transform:translateX(-50%);z-index:6;width:min(620px,calc(100% - 28px));max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:18px;background:rgba(6,16,11,.82);color:var(--ink);padding:22px 26px;text-align:center;font:italic 500 clamp(21px,2.6vw,29px)/1.35 "Cormorant Garamond",Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;opacity:0;visibility:hidden;transition:opacity .9s,visibility .9s}
+#dedica.on{opacity:1;visibility:visible}
+#dedica b{display:block;margin-top:10px;color:var(--gold);font-weight:500}
+#rec{position:fixed;inset:0;z-index:30;background:#050d09;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center}
+#rec canvas{height:min(56vh,560px);aspect-ratio:9/16;border-radius:14px;border:1px solid var(--line);background:#000}
+#rec progress{width:min(320px,80vw);height:8px;accent-color:var(--gold)}
+#out-video{width:auto;max-width:100%;max-height:46vh;display:block;margin:6px auto 0;border-radius:12px;background:#000}
+</style>
+<a data-a id="github" class="ui maker" href="https://github.com/TermyDev/albero-di-natale" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Creato da TermyDev</a>
+<button data-a id="gate" hidden><span id="gate-to"></span><span id="gate-go">Tocca per accendere l'albero</span></button>
+<div data-a id="gate-langs" class="langs" data-notr hidden><button data-lang="it" lang="it">Italiano</button><button data-lang="en" lang="en">English</button><button data-lang="zh" lang="zh-Hans">中文</button></div>
+<button data-a id="dedica" aria-label="Chiudi la dedica"></button>
+<div data-a id="rec" hidden><canvas id="rec-view" width="1080" height="1920"></canvas><div id="rec-text" role="status">Preparo il video</div><progress id="rec-bar" max="1" value="0"></progress><button class="elegant-btn" id="rec-stop">Annulla</button></div>
+<dialog data-a class="sheet" id="gift-dialog" aria-labelledby="gt"><div class="head"><span id="gt">Regala l'albero</span><button class="elegant-btn" data-close>Chiudi</button></div><div class="in">
+  <div class="pair"><div><label class="f" for="g-to">Per</label><input class="input-glass" id="g-to" maxlength="40" placeholder="Nome"></div><div><label class="f" for="g-from">Da</label><input class="input-glass" id="g-from" maxlength="40" placeholder="Nome"></div></div>
+  <label class="f" for="g-msg">Dedica</label><textarea class="input-glass" id="g-msg" maxlength="500" placeholder="Le parole che compariranno quando l'albero si accende"></textarea>
+  <label class="check"><input type="checkbox" id="g-dark">Apri al buio e accendi con un tocco</label>
+  <label class="check"><input type="checkbox" id="g-music">Fai partire la musica all'accensione</label>
+  <button class="elegant-btn" id="g-try" style="width:100%">Guarda l'anteprima</button>
+  <div class="gift-way" id="way-link"><h3>Un link</h3><p class="note">Il modo più semplice: si apre con un tocco su qualsiasi telefono o computer. Foto, dedica e musica vengono caricate cifrate, e le vede solo chi ha il link. Dura 60 giorni.</p>
+    <button class="elegant-btn main" id="l-make">Crea il link</button></div>
+  <div class="gift-way" id="way-site" hidden><h3>Un link</h3><p class="note">Si apre con un tocco su qualsiasi telefono o computer, con le tue foto dentro. Si crea dal sito.</p><a class="elegant-btn" href="https://albero-di-natale-3d.netlify.app" target="_blank" rel="noopener">Vai al sito</a></div>
+  <div class="gift-way"><h3>Un video</h3><p class="note">In verticale, con la musica: va bene per WhatsApp e storie.</p>
+    <div class="row"><label for="vdur">Durata</label><output id="vdur-o"></output><input type="range" id="vdur" min="15" max="60" step="5"></div>
+    <div class="row"><label for="vsec">Tempo per ogni foto</label><output id="vsec-o"></output><input type="range" id="vsec" min="2" max="8" step="0.5"></div>
+    <p class="note" id="v-note"></p>
+    <button class="elegant-btn main" id="v-make">Crea il video</button></div>
+  <details class="gift-way"><summary>Scarica come file, solo per computer</summary><p class="note">Un file da conservare e aprire con Chrome, Edge o Firefox su un computer, con internet attivo. Sui telefoni spesso non si apre: lì usa il link.</p>
+    <button class="elegant-btn" id="g-make">Scarica il file</button></details>
+</div></dialog>
+<dialog data-a class="sheet" id="result" aria-labelledby="rt"><div class="head"><span id="rt"></span><button class="elegant-btn" data-close>Chiudi</button></div><div class="in"><video id="out-video" controls playsinline hidden></video><input class="input-glass" id="r-link" readonly hidden aria-label="Link del regalo"><p class="note" id="r-note"></p><div class="pair" id="r-pair" hidden><button class="elegant-btn" id="r-copy">Copia il link</button><a class="elegant-btn" id="r-open" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Aprilo</a></div><button class="elegant-btn main" id="r-save" style="width:100%">Salva o condividi</button></div></dialog>
+<div data-a id="drop" hidden>Lascia qui le foto</div>
+<div data-a id="webcam-wrapper" class="glass-panel" hidden><canvas id="webcam-canvas" width="320" height="240"></canvas><div id="cam-status" role="status"></div></div>
+<div data-a id="toast" class="glass-panel" role="status" hidden></div>
+<video data-a id="cam" playsinline muted hidden></video>
+<audio data-a id="bgm" loop></audio>
+
+<style data-a>
+#left-sidebar{position:fixed;left:12px;top:calc(12px + var(--st));bottom:calc(12px + var(--sb));width:var(--panel);display:flex;flex-direction:column;z-index:7;transition:transform .3s,visibility .3s}
+#left-sidebar.panel-hidden{transform:translateX(calc(-100% - 24px));visibility:hidden}
+.head{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:18px}
+.head button{border:0;background:none}
+.scroll-content{overflow-y:auto;padding:4px 18px 18px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.scroll-content h2{font-size:17px;font-weight:600;color:var(--gold);margin:20px 0 8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;margin:8px 0}
+.row output{color:var(--soft);font-variant-numeric:tabular-nums;font-size:15px}
+.row input[type=range]{grid-column:1/-1}
+input[type=range]{width:100%;height:30px;margin:0;background:none;accent-color:var(--gold);cursor:pointer}
+.input-glass{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.28);margin:4px 0}
+.input-glass option{background:#10241c}
+label.f{display:block;font-size:15px;color:var(--soft);margin-top:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:end}
+input[type=color]{width:100%;height:44px;padding:4px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.28);margin:4px 0;cursor:pointer}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.pair .elegant-btn{padding:0 8px}
+.note{font-size:14px;color:var(--soft);margin:6px 0;overflow-wrap:anywhere}
+.bgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bgs button{border:2px solid transparent;border-radius:11px;background:rgba(0,0,0,.25);padding:0 0 5px;font-size:14px;overflow:hidden;color:var(--soft)}
+.bgs canvas{display:block;width:100%;aspect-ratio:8/5;margin-bottom:4px}
+.bgs button:hover{color:var(--ink)}
+.bgs button[aria-pressed=true]{border-color:var(--gold);color:var(--ink)}
+.direction-pad{display:grid;grid-template-columns:repeat(3,48px);gap:6px;justify-content:center;margin:10px 0}
+.dir-btn{height:48px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.dir-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.keys{margin:0;padding:0;list-style:none;font-size:15px}
+.keys li{padding:7px 0;border-top:1px solid var(--line)}
+.keys b{font-weight:600;display:block}
+.keys span{color:var(--soft)}
+</style>
+<aside data-a id="left-sidebar" class="glass-panel ui panel-hidden" aria-label="Impostazioni">
+  <div class="head">Impostazioni<button class="elegant-btn" id="close-panel">Chiudi</button></div>
+  <div class="scroll-content">
+    <h2>Lingua</h2>
+    <div class="langs" data-notr><button data-lang="it" lang="it">Italiano</button><button data-lang="en" lang="en">English</button><button data-lang="zh" lang="zh-Hans">中文</button></div>
+    <h2>Scritta</h2>
+    <label class="f" for="t1">Prima riga</label><input class="input-glass" id="t1" maxlength="40">
+    <label class="f" for="t2">Seconda riga</label><input class="input-glass" id="t2" maxlength="60">
+    <div class="two"><div><label class="f" for="tf">Carattere</label><select class="input-glass" id="tf"></select></div><div><label class="f" for="tc">Colore</label><input type="color" id="tc"></div></div>
+    <div class="row"><label for="ts">Grandezza</label><output id="ts-o"></output><input type="range" id="ts" min="0.5" max="1.8" step="0.05"></div>
+    <p class="note">Trascina la scritta per spostarla.</p>
+
+    <h2>Foto</h2>
+    <div class="pair"><label class="elegant-btn">Aggiungi foto<input type="file" id="file-photos" accept="image/*" multiple aria-label="Aggiungi foto"></label><button class="elegant-btn" id="open-manager">Didascalie</button></div>
+    <p class="note" id="photo-note"></p>
+
+    <div class="row"><label for="sec">Presentazione: secondi per foto</label><output id="sec-o"></output><input type="range" id="sec" min="3" max="12" step="1"></div>
+    <button class="elegant-btn" id="slide-start" style="width:100%">Avvia la presentazione</button>
+
+    <h2>Sfondo</h2>
+    <div class="bgs" id="bgs" role="group" aria-label="Sfondo"></div>
+    <label class="elegant-btn" style="width:100%;margin:8px 0">Usa una tua foto<input type="file" id="file-bg" accept="image/*" aria-label="Usa una tua foto come sfondo"></label>
+    <div class="two" id="bg-color-row"><label class="f" for="bgcolor" style="margin:0;align-self:center">Colore dello sfondo</label><input type="color" id="bgcolor"></div>
+    <div class="row"><label for="bglight">Luminosità</label><output id="bglight-o"></output><input type="range" id="bglight" min="0.3" max="1.8" step="0.05"></div>
+    <div class="row" id="bg-blur-row"><label for="bgblur">Sfocatura</label><output id="bgblur-o"></output><input type="range" id="bgblur" min="0" max="10" step="1"></div>
+    <label class="check"><input type="checkbox" id="bgfloor">Pavimento lucido</label>
+
+    <h2>Musica</h2>
+    <div class="pair"><label class="elegant-btn">Carica MP3<input type="file" id="file-music" accept="audio/*" aria-label="Carica un MP3"></label><button class="elegant-btn" id="btn-replay">Dall'inizio</button></div>
+    <p class="note" id="music-note"></p>
+    <div class="row"><label for="vol">Volume</label><output id="vol-o"></output><input type="range" id="vol" min="0" max="1" step="0.05"></div>
+
+    <h2>Albero</h2>
+    <div class="row"><label for="count">Densità</label><output id="count-o"></output><input type="range" id="count" min="400" max="3000" step="100"></div>
+    <div class="row"><label for="dust">Polvere di stelle</label><output id="dust-o"></output><input type="range" id="dust" min="0" max="5000" step="250"></div>
+
+    <h2>Neve</h2>
+    <div class="row"><label for="snow">Fiocchi</label><output id="snow-o"></output><input type="range" id="snow" min="0" max="3000" step="100"></div>
+    <div class="row"><label for="ssize">Dimensione</label><output id="ssize-o"></output><input type="range" id="ssize" min="0.4" max="2.5" step="0.1"></div>
+    <div class="row"><label for="sspeed">Velocità di caduta</label><output id="sspeed-o"></output><input type="range" id="sspeed" min="0.2" max="4" step="0.1"></div>
+
+    <h2>Movimento</h2>
+    <div class="row"><label for="rot">Velocità di rotazione</label><output id="rot-o"></output><input type="range" id="rot" min="0.2" max="3" step="0.1"></div>
+    <div class="direction-pad" id="pad"></div>
+
+    <h2>Gesti e tasti</h2>
+    <ul class="keys">
+      <li><b>Pugno chiuso o Spazio</b><span>Ricompone l'albero</span></li>
+      <li><b>Mano aperta o Z</b><span>Apre la nebulosa; sposta la mano per ruotarla</span></li>
+      <li><b>Segno OK, dita unite o X</b><span>Porta in primo piano una foto; ripeti per passare alla successiva</span></li>
+      <li><b>Mano aperta mossa di lato</b><span>Con una foto davanti, sfoglia; tenuta ferma, torna alla nebulosa</span></li>
+      <li><b>Due mani</b><span>Allargale per avvicinarti, avvicinale per allontanarti</span></li>
+      <li><b>Frecce o trascinamento</b><span>Ruota la scena; la rotella avvicina</span></li>
+      <li><b>P</b><span>Avvia e ferma la presentazione</span></li>
+      <li><b>H</b><span>Nasconde e mostra i comandi</span></li>
+    </ul>
+    <p class="note">Tieni la mano a 20-30 cm dalla webcam, con buona luce. Il video resta sul tuo dispositivo.</p>
+    <h2>Ripristino</h2>
+    <p class="note">Riporta scritta, colori, sfondo, neve e movimento com'erano all'inizio. Foto, musica e dedica restano.</p>
+    <button class="elegant-btn" id="reset-look" style="width:100%">Ripristina l'aspetto</button>
+    <button class="elegant-btn btn-red" id="reset-all" style="width:100%;margin-top:8px">Cancella tutto e ricomincia</button>
+    <a class="source" href="https://github.com/TermyDev/albero-di-natale" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Creato da TermyDev, codice su GitHub</a>
+  </div>
+</aside>
+
+<style data-a>
+#delete-manager{border:1px solid var(--line);border-radius:16px;background:#0d1d17;color:var(--ink);width:min(680px,calc(100% - 24px));max-height:82vh;padding:0}
+#delete-manager::backdrop{background:rgba(3,8,6,.72)}
+#photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;padding:16px}
+.photo-item{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:rgba(0,0,0,.25)}
+.photo-item input{width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:none;padding:0 10px;font-size:16px}
+.photo-thumb{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.delete-x{position:absolute;top:4px;right:4px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(150,18,28,.92);color:#fff;font-size:22px;line-height:1}
+.foot{padding:0 16px 16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+</style>
+<dialog data-a id="delete-manager" aria-labelledby="mt"><div class="head"><span id="mt">Foto e didascalie</span><button class="elegant-btn" id="close-manager">Chiudi</button></div>
+<div id="photo-grid"></div><p class="note" id="empty-note" style="padding:0 16px 10px"></p><div class="foot"><label class="elegant-btn">Aggiungi foto<input type="file" id="add-manager" accept="image/*" multiple aria-label="Aggiungi foto"></label><button class="elegant-btn btn-red" id="clear-all">Elimina tutte</button></div></dialog>
+
+<script data-a>
+/* ================= Lingue: la chiave è il testo italiano, poi inglese e cinese. "a|b" = singolare|plurale ================= */
+const TR={
+"Albero di Natale 3D":["3D Christmas Tree","3D 圣诞树"],
+"Accendo le luci dell'albero":["Turning on the tree lights","正在点亮圣诞树"],
+"Lingua":["Language","语言"],
+"Apri le impostazioni":["Open settings","打开设置"],"Impostazioni":["Settings","设置"],"Musica":["Music","音乐"],"Rileggi la dedica":["Read the message again","再看一遍寄语"],
+"Regala l'albero":["Gift the tree","把圣诞树送给别人"],"Gesti con la webcam":["Webcam gestures","摄像头手势"],"Schermo intero":["Full screen","全屏"],
+"Nascondi i comandi (H)":["Hide the controls (H)","隐藏按钮（H）"],"Mostra i comandi (H)":["Show the controls (H)","显示按钮（H）"],
+"Forma":["Shape","形态"],"Albero":["Tree","圣诞树"],"Spazio":["Space","空格"],"Nebulosa":["Nebula","星云"],"Foto":["Photos","照片"],
+"Aggiungi foto: puoi sceglierne tante insieme":["Add photos: you can pick many at once","添加照片：可一次选择多张"],"Aggiungi":["Add","添加"],"Aggiungi foto":["Add photos","添加照片"],
+"Foto precedente":["Previous photo","上一张"],"Foto successiva":["Next photo","下一张"],"Presentazione automatica (P)":["Slideshow (P)","自动播放（P）"],
+"Creato da TermyDev":["Made by TermyDev","由 TermyDev 制作"],"Creato da TermyDev, codice su GitHub":["Made by TermyDev, code on GitHub","由 TermyDev 制作，代码见 GitHub"],
+"Tocca per accendere l'albero":["Tap to light the tree","轻触点亮圣诞树"],"Chiudi la dedica":["Close the message","关闭寄语"],
+"Preparo il video":["Preparing the video","正在准备视频"],"Annulla":["Cancel","取消"],"Chiudi":["Close","关闭"],
+"Per":["To","送给"],"Per {x}":["For {x}","送给 {x}"],"Da":["From","来自"],"Nome":["Name","名字"],"Dedica":["Message","寄语"],
+"Le parole che compariranno quando l'albero si accende":["The words that appear when the tree lights up","圣诞树点亮时出现的话"],
+"Apri al buio e accendi con un tocco":["Start in the dark and light up with a tap","从黑暗开始，轻触点亮"],"Fai partire la musica all'accensione":["Start the music when it lights up","点亮时播放音乐"],
+"Guarda l'anteprima":["See a preview","查看预览"],"Un link":["A link","链接"],
+"Il modo più semplice: si apre con un tocco su qualsiasi telefono o computer. Foto, dedica e musica vengono caricate cifrate, e le vede solo chi ha il link. Dura 60 giorni.":["The easiest way: it opens with a tap on any phone or computer. Photos, message and music are uploaded encrypted, and only people with the link can see them. It lasts 60 days.","最简单的方式：在任何手机或电脑上轻触即可打开。照片、寄语和音乐会加密上传，只有拿到链接的人才能看到。有效期 60 天。"],
+"Crea il link":["Create the link","生成链接"],
+"Si apre con un tocco su qualsiasi telefono o computer, con le tue foto dentro. Si crea dal sito.":["It opens with a tap on any phone or computer, with your photos inside. You create it on the website.","在任何手机或电脑上轻触即可打开，里面有你的照片。请在网站上生成。"],
+"Vai al sito":["Go to the website","前往网站"],"Un video":["A video","视频"],
+"In verticale, con la musica: va bene per WhatsApp e storie.":["Vertical, with music: good for WhatsApp and stories.","竖屏并配有音乐，适合微信、WhatsApp 和动态。"],
+"Durata":["Length","时长"],"Tempo per ogni foto":["Time per photo","每张照片的时间"],"Crea il video":["Create the video","生成视频"],
+"Scarica come file, solo per computer":["Download as a file, computers only","下载为文件（仅限电脑）"],
+"Un file da conservare e aprire con Chrome, Edge o Firefox su un computer, con internet attivo. Sui telefoni spesso non si apre: lì usa il link.":["A file to keep and open with Chrome, Edge or Firefox on a computer, while online. It often won't open on phones: use the link there.","可保存的文件，请在联网的电脑上用 Chrome、Edge 或 Firefox 打开。手机上常常无法打开，请改用链接。"],
+"Scarica il file":["Download the file","下载文件"],"Link del regalo":["Gift link","礼物链接"],"Copia il link":["Copy the link","复制链接"],"Aprilo":["Open it","打开"],"Salva o condividi":["Save or share","保存或分享"],"Condividi":["Share","分享"],"Copiato":["Copied","已复制"],
+"Lascia qui le foto":["Drop the photos here","把照片拖到这里"],
+"Scritta":["Title","文字"],"Prima riga":["First line","第一行"],"Seconda riga":["Second line","第二行"],"Carattere":["Font","字体"],"Colore":["Colour","颜色"],"Grandezza":["Size","大小"],"Trascina la scritta per spostarla.":["Drag the title to move it.","拖动文字可移动位置。"],
+"Didascalie":["Captions","照片说明"],"Presentazione: secondi per foto":["Slideshow: seconds per photo","自动播放：每张秒数"],"Avvia la presentazione":["Start the slideshow","开始自动播放"],
+"Sfondo":["Background","背景"],"Usa una tua foto":["Use your own photo","使用自己的照片"],"Usa una tua foto come sfondo":["Use your own photo as background","用自己的照片作背景"],"Colore dello sfondo":["Background colour","背景颜色"],"Luminosità":["Brightness","亮度"],"Sfocatura":["Blur","模糊"],"Pavimento lucido":["Glossy floor","反光地面"],
+"Bosco":["Forest","森林"],"Aurora":["Aurora","极光"],"Luna":["Moon","月夜"],"Paese":["Village","小镇"],"Tramonto":["Sunset","日落"],"Tinta unita":["Plain colour","纯色"],"La tua foto":["Your photo","你的照片"],
+"Carica MP3":["Upload MP3","上传 MP3"],"Carica un MP3":["Upload an MP3","上传 MP3"],"Dall'inizio":["Restart","从头播放"],"Volume":["Volume","音量"],
+"Densità":["Density","密度"],"Polvere di stelle":["Stardust","星尘"],"Neve":["Snow","雪"],"Fiocchi":["Flakes","雪花数量"],"Dimensione":["Size","大小"],"Velocità di caduta":["Falling speed","下落速度"],"Movimento":["Movement","运动"],"Velocità di rotazione":["Rotation speed","旋转速度"],
+"Gesti e tasti":["Gestures and keys","手势与按键"],"Pugno chiuso o Spazio":["Closed fist or Space","握拳或空格键"],"Ricompone l'albero":["Puts the tree back together","重新聚成圣诞树"],"Mano aperta o Z":["Open hand or Z","张开手掌或 Z"],"Apre la nebulosa; sposta la mano per ruotarla":["Opens the nebula; move your hand to turn it","展开星云；移动手掌可旋转"],
+"Segno OK, dita unite o X":["OK sign, pinched fingers or X","OK 手势、捏合手指或 X"],"Porta in primo piano una foto; ripeti per passare alla successiva":["Brings a photo to the front; repeat for the next one","将照片移到眼前；重复可看下一张"],"Mano aperta mossa di lato":["Open hand moved sideways","张开手掌左右移动"],"Con una foto davanti, sfoglia; tenuta ferma, torna alla nebulosa":["With a photo in front, it flips through them; held still, it returns to the nebula","照片在眼前时可翻看；保持不动则回到星云"],
+"Due mani":["Two hands","双手"],"Allargale per avvicinarti, avvicinale per allontanarti":["Spread them to zoom in, bring them together to zoom out","分开可拉近，合拢可拉远"],"Frecce o trascinamento":["Arrow keys or drag","方向键或拖动"],"Ruota la scena; la rotella avvicina":["Turns the scene; the wheel zooms","旋转场景；滚轮可缩放"],"Avvia e ferma la presentazione":["Starts and stops the slideshow","开始或停止自动播放"],"Nasconde e mostra i comandi":["Hides and shows the controls","隐藏或显示按钮"],
+"Tieni la mano a 20-30 cm dalla webcam, con buona luce. Il video resta sul tuo dispositivo.":["Hold your hand 20-30 cm from the webcam, in good light. The video stays on your device.","手离摄像头 20-30 厘米，光线要充足。视频只留在你的设备上。"],
+"Foto e didascalie":["Photos and captions","照片与说明"],"Elimina tutte":["Delete all","全部删除"],"Tocca ancora per confermare":["Tap again to confirm","再次轻触确认"],
+"Apro il regalo":["Opening the gift","正在打开礼物"],"Apro il regalo: {n}%":["Opening the gift: {n}%","正在打开礼物：{n}%"],
+"Questo regalo non c'è più: i link durano 60 giorni. Chiedi a chi te l'ha mandato di crearne uno nuovo.":["This gift is no longer here: links last 60 days. Ask the person who sent it to create a new one.","这份礼物已不存在：链接有效期为 60 天。请让送礼的人重新生成一个。"],
+"Il link non è completo. Fattelo rimandare e aprilo per intero.":["The link is incomplete. Ask for it again and open the whole link.","链接不完整。请让对方重新发送，并打开完整的链接。"],
+"Non riesco a scaricare il regalo. Controlla la connessione e ricarica la pagina.":["The gift can't be downloaded. Check your connection and reload the page.","无法下载礼物。请检查网络并刷新页面。"],
+"Non riesco a caricare la libreria 3D. Controlla la connessione e ricarica la pagina.":["The 3D library can't be loaded. Check your connection and reload the page.","无法加载 3D 组件。请检查网络并刷新页面。"],
+"Questo browser non riesce a disegnare in 3D. Prova con Chrome, Edge o Safari aggiornati.":["This browser can't draw in 3D. Try an up-to-date Chrome, Edge or Safari.","此浏览器无法显示 3D。请使用新版 Chrome、Edge 或 Safari。"],
+"Corsivo inglese":["English script","英式花体"],"Fiabesco":["Fairy tale","童话体"],"Capitale decorato":["Decorated capitals","装饰大写"],"Teatro":["Theatre","剧院体"],"Classico corsivo":["Classic italic","经典斜体"],
+"{n} foto tua sull'albero, salvata in questo browser. Puoi aggiungerne altre quando vuoi.|{n} foto tue sull'albero, salvate in questo browser. Puoi aggiungerne altre quando vuoi.":["{n} photo of yours on the tree, saved in this browser. You can add more any time.|{n} photos of yours on the tree, saved in this browser. You can add more any time.","树上有你的 {n} 张照片，已保存在此浏览器中。随时可以继续添加。"],
+"Puoi sceglierne tante insieme, trascinarle nella pagina o incollarle. Le cartoline di esempio spariranno.":["You can pick many at once, drag them onto the page or paste them. The sample cards will disappear.","可一次选择多张，也可拖入页面或粘贴。示例卡片会自动消失。"],
+"Sto ancora appendendo le foto di prima. Riprova fra un attimo.":["Still hanging the previous photos. Try again in a moment.","上一批照片还在挂，请稍后再试。"],"Appendo la foto {a} di {b}":["Hanging photo {a} of {b}","正在挂第 {a} 张，共 {b} 张"],
+"Una foto sull'albero. Tocca Aggiungi per metterne altre.|{n} foto sull'albero.":["One photo on the tree. Tap Add to put up more.|{n} photos on the tree.","树上有 {n} 张照片。"],
+"{n} file non è leggibile: prova con JPG o PNG.|{n} file non sono leggibili: prova con JPG o PNG.":["{n} file can't be read: try JPG or PNG.|{n} files can't be read: try JPG or PNG.","有 {n} 个文件无法读取：请使用 JPG 或 PNG。"],"Questo browser non le conserverà dopo la chiusura.":["This browser won't keep them after you close it.","关闭后此浏览器不会保留它们。"],
+"{a} di {b}":["{a} of {b}","{a} / {b}"],"{n} s":["{n} s","{n} 秒"],
+"Senza un tuo brano suona un carillon con \"Stille Nacht\".":["Without a track of yours, a music box plays \"Silent Night\".","没有上传音乐时，会播放八音盒版《平安夜》。"],"Questo brano non si riesce a riprodurre qui.":["This track can't be played here.","此处无法播放这首音乐。"],"Il tuo brano":["Your track","你的音乐"],
+"Qui la webcam non è disponibile. Puoi usare tastiera, mouse o tocco.":["The webcam isn't available here. You can use the keyboard, mouse or touch.","此处无法使用摄像头。可以使用键盘、鼠标或触摸。"],"Non trovo nessuna webcam.":["No webcam found.","未找到摄像头。"],"La webcam non è disponibile o non è stata autorizzata. Puoi usare tastiera, mouse o tocco.":["The webcam isn't available or wasn't allowed. You can use the keyboard, mouse or touch.","摄像头不可用或未获授权。可以使用键盘、鼠标或触摸。"],
+"Carico il riconoscimento della mano (16 MB la prima volta)":["Loading hand recognition (16 MB the first time)","正在加载手势识别（首次约 16 MB）"],"Il riconoscimento della mano non si è caricato. Controlla la connessione e riprova.":["Hand recognition didn't load. Check your connection and try again.","手势识别未能加载。请检查网络后重试。"],
+"Mostra la mano alla webcam":["Show your hand to the webcam","请把手对准摄像头"],"Due mani: avvicina e allontana":["Two hands: zoom in and out","双手：拉近与拉远"],"Pugno: albero":["Fist: tree","握拳：圣诞树"],"Mano aperta: nebulosa":["Open hand: nebula","张开手掌：星云"],"OK: foto in primo piano":["OK: photo up front","OK：照片特写"],"Sposta la mano di lato per sfogliare":["Move your hand sideways to flip through","左右移动手掌翻看"],
+"Se hai dato il permesso, tocca di nuovo il pulsante con la mano per avviare la webcam.":["If you gave permission, tap the hand button again to start the webcam.","如果已授权，请再次点按手形按钮启动摄像头。"],
+"Scegli dove salvarlo o a chi mandarlo.":["Choose where to save it or who to send it to.","请选择保存位置或发送对象。"],"Qui non si possono salvare file. Apri la pagina da un browser sul computer.":["Files can't be saved here. Open the page in a browser on a computer.","此处无法保存文件。请在电脑浏览器中打开本页。"],"Salvataggio annullato.":["Saving cancelled.","已取消保存。"],"Questa app non può salvare file. Apri la pagina da un browser sul computer.":["This app can't save files. Open the page in a browser on a computer.","此应用无法保存文件。请在电脑浏览器中打开本页。"],"Non sono riuscito a salvarlo. Riprova fra un momento.":["It couldn't be saved. Try again in a moment.","保存失败，请稍后再试。"],"Salvato.":["Saved.","已保存。"],"Fatto.":["Done.","完成。"],"Lo trovi nella cartella dei download.":["You'll find it in your downloads folder.","已保存到下载文件夹。"],"Pesa {n} MB.":["Size: {n} MB.","大小：{n} MB。"],
+"Preparo le foto":["Preparing the photos","正在准备照片"],"Ci sono troppe foto per un link solo. Togline qualcuna e riprova.":["There are too many photos for one link. Remove some and try again.","照片太多，无法放进一个链接。请删除几张后重试。"],"Carico il regalo: {n}%":["Uploading the gift: {n}%","正在上传礼物：{n}%"],"Troppi regali in poco tempo. Aspetta un minuto e riprova.":["Too many gifts in a short time. Wait a minute and try again.","短时间内生成的礼物太多。请等一分钟再试。"],
+"{n} foto":["{n} photo|{n} photos","{n} 张照片"],"l'albero":["the tree","圣诞树"],"la dedica":["the message","寄语"],"la tua musica":["your music","你的音乐"],"il carillon":["the music box","八音盒"],"Contiene {x}.":["It contains {x}.","包含 {x}。"],"Il tuo brano è troppo pesante, quindi suonerà il carillon.":["Your track is too large, so the music box will play.","你的音乐文件太大，将改为播放八音盒。"],
+"Chi ha questo link può vedere il regalo, quindi mandalo solo a chi vuoi.":["Anyone with this link can see the gift, so send it only to the people you choose.","拿到链接的人都能看到礼物，请只发给你想送的人。"],"Si apre da un computer; per i telefoni usa il link.":["It opens on a computer; for phones, use the link.","请在电脑上打开；手机请使用链接。"],
+"Non sono riuscito a creare il link. Controlla la connessione e riprova.":["The link couldn't be created. Check your connection and try again.","链接生成失败。请检查网络后重试。"],"{x}, c'è un albero di Natale per te:":["{x}, there's a Christmas tree for you:","{x}，有一棵圣诞树送给你："],"C'è un albero di Natale per te:":["There's a Christmas tree for you:","有一棵圣诞树送给你："],"Il link è pronto":["The link is ready","链接已生成"],"Tieni premuto sul link per copiarlo.":["Press and hold the link to copy it.","长按链接即可复制。"],
+"Preparo il file":["Preparing the file","正在准备文件"],"Il file è pronto":["The file is ready","文件已生成"],"Non sono riuscito a creare il regalo. Riprova.":["The gift couldn't be created. Try again.","礼物生成失败，请重试。"],"albero-di-natale":["christmas-tree","christmas-tree"],"-per-":["-for-","-for-"],
+"Durerà {d} secondi con una foto.|Durerà {d} secondi con {n} foto.":["It will last {d} seconds with one photo.|It will last {d} seconds with {n} photos.","时长 {d} 秒，包含 {n} 张照片。"],"Le tue foto sono {n}: per farcene stare di più allunga il video o riduci il tempo per foto.":["You have {n} photos: to fit more, make the video longer or shorten the time per photo.","你共有 {n} 张照片：想放更多，请加长视频或缩短每张的时间。"],"Per crearlo ci vuole qualche minuto: tieni aperta la pagina.":["It takes a few minutes to create: keep the page open.","生成需要几分钟，请不要关闭页面。"],
+"Questo browser non sa creare video. Prova con Chrome, Edge o Safari aggiornati.":["This browser can't create videos. Try an up-to-date Chrome, Edge or Safari.","此浏览器无法生成视频。请使用新版 Chrome、Edge 或 Safari。"],"Questo dispositivo non sa creare video MP4.":["This device can't create MP4 videos.","此设备无法生成 MP4 视频。"],"Creo il video: {n}%":["Creating the video: {n}%","正在生成视频：{n}%"],"Il video è pronto":["The video is ready","视频已生成"],
+"Se in qualche app non si sente l'audio, aggiungi lì la musica.":["If an app plays it without sound, add the music there.","如果某些应用中没有声音，请在那里添加音乐。"],"Dura {n} secondi, in verticale e con la musica.":["It lasts {n} seconds, vertical and with music.","时长 {n} 秒，竖屏并配有音乐。"],"Dura {n} secondi, senza audio: questo dispositivo non sa registrarlo. Puoi aggiungere la musica da Instagram o WhatsApp.":["It lasts {n} seconds, without sound: this device can't record it. You can add music in Instagram or WhatsApp.","时长 {n} 秒，没有声音：此设备无法录制音频。可在其他应用中添加音乐。"],"Non sono riuscito a creare il video. Riprova con meno foto o da un altro dispositivo.":["The video couldn't be created. Try with fewer photos or on another device.","视频生成失败。请减少照片或换一台设备重试。"],
+"Qui lo schermo intero non è consentito.":["Full screen isn't allowed here.","此处不允许全屏。"],"Ruota in su":["Turn up","向上旋转"],"Ruota a sinistra":["Turn left","向左旋转"],"Ruota a destra":["Turn right","向右旋转"],"Ruota in giù":["Turn down","向下旋转"],"Rimetti dritto":["Straighten","复位"],
+"Sfondo cambiato, ma questo browser non lo conserverà dopo la chiusura.":["Background changed, but this browser won't keep it after you close it.","背景已更换，但关闭后此浏览器不会保留。"],"Questa immagine non è leggibile: prova con JPG o PNG.":["This image can't be read: try JPG or PNG.","无法读取此图片：请使用 JPG 或 PNG。"],"Il brano suona, ma questo browser non lo conserverà dopo la chiusura.":["The track is playing, but this browser won't keep it after you close it.","音乐正在播放，但关闭后此浏览器不会保留。"],
+"Ripristino":["Reset","恢复默认"],"Riporta scritta, colori, sfondo, neve e movimento com'erano all'inizio. Foto, musica e dedica restano.":["Puts the title, colours, background, snow and movement back to how they started. Photos, music and message stay.","将文字、颜色、背景、雪和运动恢复到最初状态。照片、音乐和寄语会保留。"],"Ripristina l'aspetto":["Reset the look","恢复外观"],"Cancella tutto e ricomincia":["Delete everything and start over","全部清除，重新开始"],"Aspetto ripristinato.":["Look reset.","外观已恢复。"],"Tutto cancellato. L'albero è come nuovo.":["Everything deleted. The tree is like new.","已全部清除，圣诞树焕然一新。"],
+"Foto {n}":["Photo {n}","照片 {n}"],"Elimina la foto {n}":["Delete photo {n}","删除照片 {n}"],"Didascalia":["Caption","说明"],"Didascalia della foto {n}":["Caption for photo {n}","照片 {n} 的说明"],"Non hai ancora aggiunto foto. Ne puoi scegliere tante insieme.":["You haven't added any photos yet. You can pick many at once.","还没有添加照片。可一次选择多张。"]
+};
+const TITLES={it:['Buon Natale','a te e a chi ami'],en:['Merry Christmas','to you and those you love'],zh:['圣诞快乐','献给你和你爱的人']};
+const I18N=(()=>{
+  const all=['it','en','zh'],near=()=>{for(const l of navigator.languages||[navigator.language])for(const k of all)if(String(l).toLowerCase().startsWith(k))return k;return null};
+  const gift=/^#r=/.test(location.hash)||!!document.getElementById('gift-data'),path=(location.pathname.match(/\/(en|zh)(\.html)?$/)||[])[1];let saved=null;
+  try{saved=gift?sessionStorage.getItem('lingua'):JSON.parse(localStorage.getItem('albero-natale-v1')||'{}').lang}catch{}
+  const o={all,gift,lang:all.includes(saved)?saved:gift?near()||path||'en':path||near()||'en',missing:new Set,nodes:[]};
+  o.t=(k,v)=>{let s=k;if(o.lang!=='it'){const e=TR[k];if(e)s=e[o.lang==='en'?0:1];else o.missing.add(k)}if(v&&s.includes('|'))s=s.split('|')[v.n===1?0:1];return v?s.replace(/\{(\w)\}/g,(m,x)=>v[x]??m):s};
+  o.locale=()=>({it:'it-IT',en:'en-GB',zh:'zh-CN'})[o.lang];
+  // testi fissi della pagina: si ricorda l'originale italiano di ognuno
+  o.scan=()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1&&(/^(SCRIPT|STYLE)$/.test(n.tagName)||n.hasAttribute('data-notr'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+    for(let n;n=w.nextNode();)if(n.nodeType===3){const k=n.data.trim().replace(/\s+/g,' ');if(TR[k])o.nodes.push([n,null,k])}else for(const a of['aria-label','title','placeholder']){const k=n.getAttribute(a);if(TR[k])o.nodes.push([n,a,k])}};
+  o.paint=()=>{for(const[n,a,k]of o.nodes)a?n.setAttribute(a,o.t(k)):n.data=o.t(k);document.title=o.t('Albero di Natale 3D');document.documentElement.lang=o.lang==='zh'?'zh-Hans':o.lang;document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===o.lang));const m=document.querySelector('link[rel=manifest]');if(m)m.href='manifest'+(o.lang==='it'?'':'.'+o.lang)+'.webmanifest'};
+  o.scan();o.paint();if(!gift){document.getElementById('line1').textContent=TITLES[o.lang][0];document.getElementById('line2').textContent=TITLES[o.lang][1]}
+  return o;
+})(),t=I18N.t;
+</script>
+<script data-a type="importmap">
+{"imports":{"three":"./vendor/npm/three@0.170.0/build/three.module.min.js","three/addons/":"./vendor/npm/three@0.170.0/examples/jsm/","mp4-muxer":"./vendor/npm/mp4-muxer@5.2.1/build/mp4-muxer.js"}}
+</script>
+<script data-a>
+if(/^#r=/.test(location.hash)){document.body.classList.add('gift','dark');document.getElementById('loader-text').textContent=t('Apro il regalo')}
+addEventListener('hashchange',()=>{if(/^#r=/.test(location.hash))location.reload()});
+// Se la libreria 3D non arriva (rete assente), lo si dice invece di girare a vuoto
+window.addEventListener('error',e=>{if(!window.__ready&&e.target&&e.target.tagName==='SCRIPT')fail()},true);
+function fail(m){document.querySelector('.spinner').hidden=true;document.getElementById('loader-text').textContent=m||t("Non riesco a caricare la libreria 3D. Controlla la connessione e ricarica la pagina.")}
+</script>
+<script data-a type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ================= 1. Configurazione e stato ================= */
+const $=id=>document.getElementById(id), rnd=(a=1,b=0)=>b+Math.random()*(a-b), clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches, SMALL=Math.min(innerWidth,innerHeight)<600;
+const KEY='albero-natale-v1',CDN='https://cdn.jsdelivr.net/npm/',FONTS='https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&family=Cormorant+Garamond:ital,wght@1,500&family=Jost:wght@400;500;600&family=Limelight&family=Mountains+of+Christmas:wght@700&family=Pinyon+Script&family=Playfair+Display:ital,wght@1,600&display=swap';
+// Un "regalo" è questa stessa pagina con i dati dentro; GIFT è null quando la usa chi lo crea
+// Può stare dentro il file oppure arrivare da un link: #r=<codice>.<parti>.<chiave>. La chiave resta dopo il #, quindi il server non la vede mai
+const SITE='https://albero-di-natale-3d.netlify.app',API=location.origin===SITE||location.hostname==='localhost'?'':SITE;
+const b64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function again(f,n=3){for(let i=0;;i++)try{return await f()}catch(e){if(e.final||i>=n-1)throw e;await new Promise(r=>setTimeout(r,700*2**i))}}
+async function openLink(hash){
+  const m=hash.match(/^#r=(\d{8}-[\w-]{16,32})\.(\d)\.([\w-]{43})/);if(!m)throw Object.assign(new Error('incompleto'),{final:1});let got=0;
+  const parts=await Promise.all(Array.from({length:+m[2]},(_,i)=>again(async()=>{const q=await fetch(`${API}/api/regalo/${m[1]}/${i}`);if(q.status===404)throw Object.assign(new Error('scaduto'),{final:1});if(!q.ok)throw new Error('rete');const a=new Uint8Array(await q.arrayBuffer());$('loader-text').textContent=t('Apro il regalo: {n}%',{n:Math.round(++got/m[2]*100)});return a})));
+  const all=new Uint8Array(parts.reduce((n,a)=>n+a.length,0));let o=0;for(const a of parts){all.set(a,o);o+=a.length}
+  const key=await crypto.subtle.importKey('raw',unb64(m[3]),'AES-GCM',false,['decrypt']),d=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:all.subarray(0,12)},key,all.subarray(12)).catch(()=>{throw Object.assign(new Error('incompleto'),{final:1})}));
+  const n=new DataView(d.buffer).getUint32(0),head=JSON.parse(new TextDecoder().decode(d.subarray(4,4+n))),pick=f=>f&&new Blob([d.subarray(4+n+f.at,4+n+f.at+f.len)],{type:f.type});
+  return{...head,photos:head.photos.map(p=>({cap:p.cap,blob:pick(p.file)})),music:head.music&&{name:head.music.name,blob:pick(head.music.file)},bgBlob:pick(head.bg),bg:null};
+}
+let GIFT=(()=>{try{return JSON.parse($('gift-data')?.textContent||'null')}catch{return null}})();
+if(!GIFT&&/^#r=/.test(location.hash))try{GIFT=await openLink(location.hash)}catch(e){console.warn(e);window.__ready=true;
+  fail(t(e.message==='scaduto'?"Questo regalo non c'è più: i link durano 60 giorni. Chiedi a chi te l'ha mandato di crearne uno nuovo.":e.message==='incompleto'?'Il link non è completo. Fattelo rimandare e aprilo per intero.':'Non riesco a scaricare il regalo. Controlla la connessione e ricarica la pagina.'));throw e}
+const own=e=>[...e.children].filter(n=>n.hasAttribute('data-a')).map(n=>n.outerHTML).join('\n'),TEMPLATE=GIFT?null:(()=>{const l=I18N.lang;I18N.lang='it';I18N.paint();$('line1').textContent=TITLES.it[0];$('line2').textContent=TITLES.it[1];const T={head:own(document.head),body:own(document.body)};I18N.lang=l;I18N.paint();return T})();
+const downloads=window.claude?.use?.('downloads')?.catch?.(()=>null);
+const CONFIG={
+  text:{l1:'Buon Natale',l2:'a te e a chi ami',font:0,color:'#f0c67a',size:1,x:.5,y:.11},
+  particles:{count:SMALL?1000:1500,dust:SMALL?1800:3500},
+  snow:{count:SMALL?700:1500,size:1,speed:1},
+  camera:{z:67,fov:40},
+  interaction:{rotationSpeed:1},
+  volume:.6,
+  lang:'',
+  gift:{to:'',from:'',msg:''},
+  bg:{name:'bosco',color:'#23405c',light:1,blur:0,floor:true},
+  open:{dark:true,music:true},
+  slide:{sec:5},
+  video:{dur:30,sec:3.5}
+};
+const DEFAULTS=JSON.parse(JSON.stringify(CONFIG));
+try{const s=GIFT?GIFT.config:JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in s)if(k in CONFIG&&k!=='camera')CONFIG[k]=typeof CONFIG[k]==='object'?{...CONFIG[k],...s[k]}:s[k];if(CONFIG.text.color==='#f3d489')CONFIG.text.color='#f0c67a'}catch{}
+let saveT=0;const flush=()=>{if(!saveT||GIFT)return;clearTimeout(saveT);saveT=0;try{localStorage.setItem(KEY,JSON.stringify(CONFIG))}catch{}},save=()=>{clearTimeout(saveT);saveT=setTimeout(flush,250)};addEventListener('pagehide',flush);
+const STATE={power:1,lighting:false,cap:0,mode:'TREE',focusTarget:null,rot:{x:0,y:.4},vel:{x:0,y:0},zoom:1,pad:0,hand:{seen:false,x:.5,y:.5}};
+const manualRotateState={x:0,y:0};
+let REC=null;const VW=()=>REC?REC.w:innerWidth,VH=()=>REC?REC.h:innerHeight;        // durante il video la scena ha una sua misura
+const FONT_STYLES=[['Corsivo inglese','"Pinyon Script","Ma Shan Zheng",cursive',400],['Fiabesco','"Mountains of Christmas","Ma Shan Zheng",cursive',700],['Capitale decorato','"Cinzel Decorative","ZCOOL XiaoWei",serif',700],['Teatro','Limelight,"ZCOOL XiaoWei",serif',400],['Classico corsivo','"Playfair Display","ZCOOL XiaoWei",Georgia,serif',600,'italic']];
+const _v=new THREE.Vector3(),TREE={h:25,r:9.5,y:-14};
+
+/* ================= 2. Archivio nel browser (foto e musica) ================= */
+let db=null;
+const initDB=()=>new Promise(ok=>{if(GIFT)return ok();try{const q=indexedDB.open('albero-natale',1);q.onupgradeneeded=()=>{q.result.createObjectStore('photos',{keyPath:'id'});q.result.createObjectStore('music',{keyPath:'id'})};q.onsuccess=()=>{db=q.result;ok()};q.onerror=q.onblocked=()=>ok()}catch{ok()}});
+const run=(store,mode,fn)=>new Promise(ok=>{if(!db)return ok(null);try{const t=db.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>ok(q.result??true);t.onerror=t.onabort=()=>ok(null)}catch{ok(null)}});
+const savePhotoToDB=p=>run('photos','readwrite',s=>s.put(p)), loadPhotosFromDB=()=>run('photos','readonly',s=>s.getAll()), deletePhotoFromDB=id=>run('photos','readwrite',s=>s.delete(id)), clearPhotosDB=()=>run('photos','readwrite',s=>s.clear());
+const saveMusicToDB=m=>run('music','readwrite',s=>s.put({id:'bgm',...m})), loadMusicFromDB=(id='bgm')=>run('music','readonly',s=>s.get(id));
+
+/* ================= 3. Scena, luci, ambiente ================= */
+// Una sola idea: una vetrina di notte, illuminata dall'albero. Un solo oro, un rosso profondo, verde e avorio.
+const GOLD='#edc988',RED='#8e0f1b',IVORY='#f3e8d2',WARM='#ffc273',FLOOR=TREE.y-2.9;
+let hemi,rim,inner=[],scene,camera,renderer,composer,mainGroup,photoGroup,scrim,core,trunk,star,starGlow,starLight,floor,mirror,shade,key,snowT=0,QUALITY=0;
+function initThree(){
+  renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+  renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.1;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  $('canvas-container').append(renderer.domElement);
+  scene=new THREE.Scene();scene.fog=new THREE.FogExp2('#0c261d',.0048);camera=new THREE.PerspectiveCamera(CONFIG.camera.fov,1,.5,260);
+  mainGroup=new THREE.Group();photoGroup=new THREE.Group();mainGroup.add(photoGroup);scene.add(mainGroup);
+}
+function canvasTexture(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+// texture calcolata punto per punto: f(x,y in -1..1) restituisce [r,g,b,a] 0..255
+const pixelTexture=(n,f)=>canvasTexture(n,n,c=>{const d=c.createImageData(n,n);for(let y=0,i=0;y<n;y++)for(let x=0;x<n;x++,i+=4)d.data.set(f((x+.5)/n*2-1,(y+.5)/n*2-1),i);c.putImageData(d,0,0)});
+const gauss=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)/1.15;
+function setupEnvironment(){
+  // riflessi: buio verde, due luci morbide e tante lucine, come in una stanza a festa
+  const e=new THREE.Scene(),pan=(c,k,w,h,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)};
+  e.background=new THREE.Color('#0d231b');
+  pan('#ffe2b0',9,9,7,-9,9,9);pan('#ffd9a0',4,3,14,13,2,5);pan('#a9d4ff',3,10,4,4,8,-12);pan('#c98a3c',1.2,30,30,0,-9,0);
+  for(let i=0;i<70;i++){_v.randomDirection().multiplyScalar(11);pan(WARM,26,.32,.32,_v.x,_v.y*.7,_v.z)}
+  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(e,.012).texture;scene.environmentIntensity=.8;pm.dispose();
+  setBackground();
+}
+/* ---- sfondi: ognuno porta con sé il colore delle luci di contorno e della foschia ---- */
+const fir=(c,x,base,s,col)=>{c.fillStyle=col;const n=15,ph=rnd(9);c.beginPath();c.moveTo(x,base-s);for(const d of[1,-1])for(let k=1;k<=n;k++){const j=d>0?k:n+1-k,yy=base-s+s*j/n*.96,ww=s*.21*Math.pow(j/n,.85)*(1+.22*Math.sin(j*5+ph));if(d>0){c.lineTo(x+ww,yy+s*.022);c.lineTo(x+ww*.55,yy-s*.004)}else{c.lineTo(x-ww*.55,yy-s*.004);c.lineTo(x-ww,yy+s*.022)}}c.fill();c.fillRect(x-s*.012,base-s*.05,s*.024,s*.08)};
+// disegna su un livello a parte e lo sfoca una volta sola
+const softly=(c,px,f,mode='source-over')=>{const l=document.createElement('canvas');l.width=c.canvas.width;l.height=c.canvas.height;f(l.getContext('2d'));c.save();c.globalCompositeOperation=mode;c.filter=`blur(${px}px)`;c.drawImage(l,0,0);c.restore()};
+const starsBg=(c,w,h,n,top=.55)=>{for(let i=0;i<n;i++){c.fillStyle=`rgba(255,248,230,${rnd(.9,.15)})`;c.beginPath();c.arc(rnd(w),rnd(h*top),Math.pow(Math.random(),3)*w*.0011+w*.0004,0,7);c.fill()}};
+const halo=(c,x,y,r,rgb,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(.4,`rgba(${rgb},${a*.3})`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+function woods(c,w,h,{sky,trees,mist,glow='200,160,95',behind}){
+  const k=w/2048,g=c.createLinearGradient(0,0,0,h);[0,.35,.66,.76,1].forEach((t,i)=>g.addColorStop(t,sky[i]));c.fillStyle=g;c.fillRect(0,0,w,h);behind?.(c,w,h,k);
+  [[46,300,5,.735],[30,440,3,.75],[15,640,2,.775]].forEach(([n,s,blur,y],l)=>{softly(c,blur*k,c=>{for(let i=0;i<n;i++){const x=w*(i+rnd(.8))/n,edge=Math.abs(x/w-.5)*2;if(l===2&&edge<.42)continue;fir(c,x,h*y,s*k*rnd(1.12,.66)*(.72+.42*edge),trees[l])}});
+    const hh=150*k,m=c.createLinearGradient(0,h*y-hh,0,h*y+hh);m.addColorStop(0,`rgba(${mist[l]},0)`);m.addColorStop(.5,`rgba(${mist[l]},.85)`);m.addColorStop(1,`rgba(${mist[l]},0)`);c.fillStyle=m;c.fillRect(0,h*y-hh,w,hh*2)});
+  const d=c.createRadialGradient(w/2,h*.6,0,w/2,h*.6,h*.62);d.addColorStop(0,`rgba(${glow},.17)`);d.addColorStop(.5,`rgba(${glow},.05)`);d.addColorStop(1,`rgba(${glow},0)`);c.fillStyle=d;c.fillRect(0,0,w,h);
+}
+const ridge=(c,w,h,y,amp,seed,col,snow)=>{const P=[];for(let i=0;i<=64;i++){const x=i/64,v=Math.abs(Math.sin(x*7+seed))*.55+Math.abs(Math.sin(x*17+seed*2))*.28+Math.abs(Math.sin(x*41+seed*3))*.12;P.push([x*w,h*(y-amp*v)])}
+  c.fillStyle=col;c.beginPath();c.moveTo(0,h);P.forEach(p=>c.lineTo(...p));c.lineTo(w,h);c.fill();
+  if(snow){c.save();c.clip();const g=c.createLinearGradient(0,h*(y-amp),0,h*(y-amp*.25));g.addColorStop(0,snow);g.addColorStop(1,'rgba(200,220,255,0)');c.fillStyle=g;P.forEach(([x,yy],i)=>{if(i%2||!P[i+1])return;c.beginPath();c.moveTo(x,yy-2);c.lineTo(x+w*.03,yy+h*.14);c.lineTo(x+w*.008,yy+h*.07);c.lineTo(x-w*.012,yy+h*.12);c.fill()});c.restore()}};
+/* ---- il paese: sempre la stessa composizione (numeri "casuali" ma fissi), dal fondo verso chi guarda ---- */
+function village(c,w,h){
+  const k=w/2048;let seed=41;const R=(a=1,b=0)=>{seed=(seed*16807)%2147483647;return b+(seed/2147483647)*(a-b)};
+  const mix=(a,b,t)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString(),lin=(x0,y0,x1,y1,...st)=>{const g=c.createLinearGradient(x0,y0,x1,y1);st.forEach(([t,v])=>g.addColorStop(t,v));return g};
+  const HAZE='#4a6488';
+  c.fillStyle=lin(0,0,0,h,[0,'#03060f'],[.3,'#0a1833'],[.58,'#2b4468'],[.7,'#6a7a93'],[.78,'#3b5070'],[1,'#0a1220']);c.fillRect(0,0,w,h);
+  for(let i=0;i<Math.round(380*k)+50;i++){c.fillStyle=`rgba(255,248,232,${R(.85,.12)})`;c.beginPath();c.arc(R(w),R(h*.5),Math.pow(R(),3)*w*.001+w*.00035,0,7);c.fill()}
+  halo(c,w*.5,h*.72,h*.75,'255,190,120',.2);
+  // profilo morbido: somma di onde, con dettaglio sempre più fine
+  const line=(y,amp,f,ph,rough)=>x=>{const u=x/w;let v=Math.sin(u*f+ph)*.5+Math.sin(u*f*2.3+ph*1.7)*.26;for(let o=0,a=rough,q=f*5;o<5;o++,a*=.52,q*=2.1)v+=Math.sin(u*q+ph*(o+2.1))*a;return h*(y-amp*v)};
+  const land=(L,f,fill,edge)=>{L.beginPath();L.moveTo(0,h);for(let x=0;x<=w+4;x+=3)L.lineTo(x,f(x));L.lineTo(w,h);L.closePath();L.fillStyle=fill;L.fill();if(edge){L.strokeStyle=edge;L.globalAlpha=.28;L.lineWidth=5*k;L.beginPath();for(let x=0;x<=w+4;x+=3)L.lineTo(x,f(x)+2.5*k);L.stroke();L.globalAlpha=1}};
+  // montagne: ogni cima ha un versante in luce e uno in ombra, divisi da una cresta irregolare
+  const jag=(x0,y0,x1,y1,amp,n=5)=>{let P=[[x0,y0],[x1,y1]];for(let q=0;q<n;q++,amp*=.55){const N=[P[0]];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];N.push([(a[0]+b[0])/2+R(amp,-amp)*.55,(a[1]+b[1])/2+R(amp,-amp)*.8],b)}P=N}return P};
+  const peaks=(list,base,lit,dark,blur,haze)=>softly(c,blur*k,L=>{for(const[px,ph,wl,wr]of list){const X=px*w,Y=h*(base-ph),B=h*(base+.05),q=ph*h,l=jag(X-wl*w,B,X,Y,q*.1),m=jag(X,Y,X+wr*w,B,q*.1),d=jag(X,Y,X+(wr-wl)*w*.12+R(.02,-.03)*w,B,q*.17);
+    const path=(...z)=>{L.beginPath();z.flat().forEach((t,i)=>i?L.lineTo(...t):L.moveTo(...t));L.closePath()};
+    path(l,m);L.fillStyle=lin(0,Y,0,B,[0,lit],[1,mix(lit,HAZE,.55)]);L.fill();path(d,[...m].reverse());L.fillStyle=lin(0,Y,0,B,[0,dark],[1,mix(dark,HAZE,.6)]);L.fill();
+    L.save();path(l,m);L.clip();for(let i=0;i<5;i++){const t=R(.62,.14),side=i%2,sx=X+(side?wr:-wl)*w*t*.55,sy=Y+(B-Y)*t,ln=q*R(.5,.24),z=jag(sx,sy,sx+(side?.35:-.2)*ln,sy+ln,ln*.16,4),z2=jag(sx,sy,sx+(side?.95:.42)*ln,sy+ln*.92,ln*.14,4).reverse();path(z,z2);L.globalAlpha=.5;L.fillStyle=side?mix(lit,HAZE,.35):mix(dark,HAZE,.25);L.fill()}L.restore()}
+    L.globalCompositeOperation='source-atop';L.fillStyle=lin(0,h*(base-.16),0,h*(base+.02),[0,`rgba(98,118,148,${haze})`],[1,'rgba(106,126,156,.96)']);L.fillRect(0,0,w,h)});
+  peaks([[.12,.13,.15,.13],[.3,.17,.13,.16],[.47,.12,.12,.12],[.64,.2,.16,.14],[.8,.15,.12,.14],[.93,.18,.13,.13]],.69,'#b9cbe4','#3f5679',1.8,.22);
+  peaks([[.03,.09,.1,.1],[.2,.075,.1,.1],[.4,.085,.1,.12],[.56,.07,.09,.1],[.73,.095,.11,.1],[.88,.08,.1,.11],[1.0,.09,.1,.08]],.705,'#93a9c8','#374d6f',1.3,.4);
+  const mist=(y,hh,a)=>{c.fillStyle=lin(0,h*(y-hh),0,h*(y+hh),[0,'rgba(116,136,166,0)'],[.5,`rgba(116,136,166,${a})`],[1,'rgba(116,136,166,0)']);c.fillRect(0,h*(y-hh),w,h*hh*2)};
+  mist(.69,.05,.6);
+  const pine=(L,x,b,s,col,snow)=>{const n=9,p=R(9);for(let i=0;i<n;i++){const t=i/(n-1),y=b-s*(1-t*.93),q=s*(.035+.19*Math.pow(t,.9))*(1+.14*Math.sin(i*4+p)),d=s*.15;L.fillStyle=col;L.beginPath();L.moveTo(x,y-d*.55);L.quadraticCurveTo(x+q*.45,y+d*.25,x+q,y+d*.62);L.quadraticCurveTo(x,y+d*.4,x-q,y+d*.62);L.quadraticCurveTo(x-q*.45,y+d*.25,x,y-d*.55);L.fill();if(snow){L.strokeStyle=snow;L.lineWidth=Math.max(.6,s*.014);L.beginPath();L.moveTo(x-q*.92,y+d*.56);L.quadraticCurveTo(x-q*.4,y+d*.2,x-q*.06,y-d*.38);L.stroke()}}};
+  // una casa vista di tre quarti: facciata a capanna, fianco, falda innevata
+  const glows=[],smoke=[];
+  const house=(L,x,b,a,dir,far,o={})=>{
+    const hh=a*(o.tall||R(.78,.62)),len=a*(o.len||R(1.55,1.05)),up=len*.13,rise=a*(o.steep||.56),ov=a*.13,T=v=>mix(v,HAZE,far),wall=T(o.wall||['#4b3129','#57402f','#3d3a44','#5b3a30','#46424a'][Math.floor(R(5))]);
+    L.save();L.translate(x,b);L.scale(dir,1);const A=[a/2,-hh-rise],poly=(f,...p)=>{L.fillStyle=f;L.beginPath();p.forEach(q=>L.lineTo(...q));L.closePath();L.fill()},win=(px,py,ww,wh,sk=0)=>{const q=y=>y;L.save();L.transform(1,sk,0,1,px,py);L.fillStyle=T('#2a1b16');L.fillRect(-ww*.14,-wh*.1,ww*1.28,wh*1.2);const g=L.createLinearGradient(0,0,0,wh);g.addColorStop(0,'#ffdf9c');g.addColorStop(1,'#ff9f3f');L.fillStyle=g;L.fillRect(0,0,ww,wh);L.fillStyle=T('#4a2c1c');L.fillRect(ww*.45,0,ww*.1,wh);L.fillRect(0,wh*.45,ww,wh*.09);L.fillStyle=T('#e6eefb');L.fillRect(-ww*.16,wh*1.05,ww*1.32,wh*.13);L.restore();glows.push([x+dir*(px+ww/2),b+py+wh/2,ww*4.2])};
+    let g=L.createLinearGradient(a,0,a+len,0);g.addColorStop(0,mix(wall,'#0c1422',.42));g.addColorStop(1,mix(wall,'#0c1422',.62));poly(g,[a,0],[a+len,-up],[a+len,-up-hh],[a,-hh]);
+    g=L.createLinearGradient(0,-hh-rise,0,0);g.addColorStop(0,mix(wall,'#0e1626',.35));g.addColorStop(1,mix(wall,'#ffb060',.1));poly(g,[0,0],[a,0],[a,-hh],A,[0,-hh]);
+    L.strokeStyle=T('#20140f');L.globalAlpha=.3;L.lineWidth=Math.max(.5,a*.012);for(let i=1;i<7;i++){L.beginPath();L.moveTo(0,-hh*i/7);L.lineTo(a,-hh*i/7);L.stroke()}L.globalAlpha=1;
+    // camino, dietro la falda
+    if(!o.church){const cx=a*.5+len*.62,cy=-hh-rise-up*.62;L.fillStyle=T('#3b2723');L.fillRect(cx,cy-a*.2,a*.15,a*.4);L.fillStyle=T('#eef4ff');L.fillRect(cx-a*.02,cy-a*.25,a*.19,a*.07);if(R()<.62)smoke.push([x+dir*(cx+a*.07),b+cy-a*.28,a,far])}
+    // falda laterale con spessore di neve e ombra in basso
+    const e=[a+ov,-hh+ov*1.12],e2=[a+len+ov*.9,-hh-up+ov*1.1],A2=[a/2+len+ov*.3,A[1]-up];
+    poly(T('#5f7494'),[A[0]-ov*.4,A[1]+ov*.1],[A2[0],A2[1]],[e2[0],e2[1]+a*.07],[e[0],e[1]+a*.07]);
+    g=L.createLinearGradient(A[0],A[1],e[0]+len*.1,e[1]);g.addColorStop(0,T('#f4f8ff'));g.addColorStop(.55,T('#c6d5ea'));g.addColorStop(1,T('#93a9c9'));
+    L.fillStyle=g;L.beginPath();L.moveTo(A[0]-ov*.4,A[1]-a*.07);L.quadraticCurveTo((A[0]+A2[0])/2,(A[1]+A2[1])/2-a*.03,A2[0],A2[1]-a*.06);L.lineTo(e2[0],e2[1]);L.quadraticCurveTo((e[0]+e2[0])/2,(e[1]+e2[1])/2+a*.05,e[0],e[1]);L.closePath();L.fill();
+    // spioventi della facciata
+    L.lineJoin='round';L.lineCap='round';L.strokeStyle=T('#8398b8');L.lineWidth=a*.12;L.beginPath();L.moveTo(-ov,-hh+ov*1.12);L.lineTo(A[0],A[1]+a*.015);L.lineTo(e[0],e[1]);L.stroke();L.strokeStyle=T('#f2f7ff');L.lineWidth=a*.075;L.beginPath();L.moveTo(-ov,-hh+ov*1.12-a*.035);L.lineTo(A[0],A[1]-a*.025);L.lineTo(e[0],e[1]-a*.035);L.stroke();
+    if(o.church){L.fillStyle=T('#2a1b16');L.beginPath();L.moveTo(a*.36,0);L.lineTo(a*.36,-hh*.34);L.arc(a*.5,-hh*.34,a*.14,Math.PI,0);L.lineTo(a*.64,0);L.fill();L.fillStyle='#ffc56b';L.beginPath();L.arc(a*.5,-hh*.86,a*.13,0,7);L.fill();L.strokeStyle=T('#4a2c1c');L.lineWidth=a*.025;for(let q=0;q<4;q++){const t=q*.785;L.beginPath();L.moveTo(a*.5-Math.cos(t)*a*.13,-hh*.86-Math.sin(t)*a*.13);L.lineTo(a*.5+Math.cos(t)*a*.13,-hh*.86+Math.sin(t)*a*.13);L.stroke()}glows.push([x+dir*a*.5,b-hh*.86,a*.8]);for(let i=0;i<4;i++)win(a+len*(.12+i*.22),-hh*.72-up*(.12+i*.22),len*.075,hh*.44,-.13)}
+    else{const ww=a*.17,wh=a*.23;win(a*.17,-hh*.72,ww,wh);if(R()<.75)win(a*.64,-hh*.72,ww,wh);if(R()<.7)win(a*.43,-hh-rise*.42,a*.13,a*.16);L.fillStyle=T('#24140f');L.fillRect(a*.42,-hh*.46,a*.17,hh*.46);const m=len>a*1.25?3:2;for(let i=0;i<m;i++)if(R()<.72)win(a+len*(.16+i*.76/m),-hh*.74-up*(.16+i*.76/m),ww*.86,wh,-.13)}
+    // neve accumulata alla base
+    {const q=new THREE.Color(T('#a9bcd8')),rgb=[q.r,q.g,q.b].map((_,i)=>parseInt(q.getHexString().slice(i*2,i*2+2),16)),d=L.createLinearGradient(0,-a*.1,0,a*.24);d.addColorStop(0,`rgba(${rgb},1)`);d.addColorStop(.35,`rgba(${rgb},.75)`);d.addColorStop(1,`rgba(${rgb},0)`);L.fillStyle=d}L.beginPath();L.moveTo(-a*.2,a*.05);L.quadraticCurveTo(a*.2,-a*.09,a*.55,-a*.02);L.quadraticCurveTo(a*1.1,-a*.12,a+len*.6,-up*.6-a*.03);L.quadraticCurveTo(a+len,-up-a*.1,a+len+a*.22,-up+a*.04);L.quadraticCurveTo(a+len*.8,a*.26,a*.6,a*.25);L.quadraticCurveTo(-a*.1,a*.24,-a*.2,a*.05);L.fill();
+    L.restore();
+  };
+  const tower=(L,x,b,a,far)=>{const T=v=>mix(v,HAZE,far),H=a*2.5;let g=L.createLinearGradient(x,0,x+a,0);g.addColorStop(0,T('#6b5a50'));g.addColorStop(1,T('#38302f'));L.fillStyle=g;L.fillRect(x,b-H,a,H);L.fillStyle=T('#e9f1ff');L.fillRect(x-a*.08,b-H*.66,a*1.16,a*.07);L.fillStyle='#ffc56b';for(const u of[.24,.58]){L.beginPath();L.moveTo(x+a*u,b-H*.74);L.lineTo(x+a*u,b-H*.88);L.arc(x+a*(u+.09),b-H*.88,a*.09,Math.PI,0);L.lineTo(x+a*(u+.18),b-H*.74);L.fill()}glows.push([x+a/2,b-H*.82,a*1.5]);
+    g=L.createLinearGradient(x,0,x+a,0);g.addColorStop(0,T('#f4f8ff'));g.addColorStop(.52,T('#c3d2e8'));g.addColorStop(.54,T('#7f95b6'));g.addColorStop(1,T('#6c82a4'));L.fillStyle=g;L.beginPath();L.moveTo(x-a*.14,b-H);L.quadraticCurveTo(x+a*.36,b-H-a*.7,x+a/2,b-H-a*2.1);L.quadraticCurveTo(x+a*.64,b-H-a*.7,x+a*1.14,b-H);L.fill();L.strokeStyle=T('#f0c67a');L.lineWidth=a*.05;L.beginPath();L.moveTo(x+a/2,b-H-a*2.05);L.lineTo(x+a/2,b-H-a*2.5);L.moveTo(x+a*.38,b-H-a*2.33);L.lineTo(x+a*.62,b-H-a*2.33);L.stroke()};
+  // tre file, sempre più vicine: colline, abeti, case, luce, foschia
+  const row=(f,top,bot,far,blur,houses,pines,extra)=>{
+    softly(c,blur*k,L=>{const g=L.createLinearGradient(0,h*.62,0,h*.86);g.addColorStop(0,top);g.addColorStop(1,bot);land(L,f,g,mix('#e4edfb',HAZE,far*.8));
+      for(const[x,s]of pines)pine(L,x*w,f(x*w)+s*k*.05,s*k,mix('#0f2430',HAZE,far*.85),mix('#b4c6e0',HAZE,far));extra?.(L,f);
+      for(const[x,a,d]of houses)house(L,x*w,f(x*w)+a*k*.12,a*k,d,far)});
+    c.save();c.globalCompositeOperation='lighter';for(const[x,y,q]of glows){halo(c,x,y,q*1.5,'255,160,70',.16);c.save();c.translate(x,y+q*.42);c.scale(1,.3);halo(c,0,0,q*1.25,'255,165,80',.24);c.restore()}c.restore();glows.length=0;
+    softly(c,5*k,L=>{for(const[x,y,a,fa]of smoke)for(let i=0;i<16;i++){const t=i/15;L.fillStyle=`rgba(190,204,226,${.2*(1-t)*(1-fa*.5)})`;L.beginPath();L.arc(x+Math.sin(t*3.2+x)*a*.14+t*t*a*.28,y-t*a*1.5,a*(.05+t*.2),0,7);L.fill()}});smoke.length=0;
+  };
+  const wood=(n,a,b,lo,hi)=>Array.from({length:n},()=>[R(b,a),R(hi,lo)]);
+  row(line(.705,.02,7,1.1,.03),'#8398b6','#5b7396',.5,1.3,[[.045,30,1],[.085,34,1],[.135,28,-1],[.17,36,1],[.225,30,1],[.262,34,-1],[.31,30,1],[.355,32,-1],[.6,30,1],[.645,34,1],[.69,28,-1],[.79,34,1],[.835,30,1],[.88,34,-1],[.925,30,1],[.965,34,1]],[...wood(38,0,.4,34,74),...wood(38,.58,1,34,74)]);
+  mist(.725,.03,.38);
+  row(line(.752,.018,6,3.4,.02),'#7e95b8','#456086',.24,.7,[[.012,54,1],[.152,56,-1],[.186,54,1],[.386,54,-1],[.622,54,1],[.902,56,-1],[.934,54,1]],[...wood(13,0,.4,70,135),...wood(13,.6,1,70,135)],(L,f)=>{const x=.722*w,b=f(x)+8*k;tower(L,x-34*k,b,40*k,.2);house(L,x,b,66*k,1,.2,{church:true,tall:.95,len:1.75,steep:.7,wall:'#6b5a50'})});
+  mist(.768,.026,.26);
+  row(line(.812,.022,5,.4,.016),'#8aa2c6','#33496b',.06,.4,[[.078,84,1],[.335,86,-1],[.79,84,-1],[.842,86,1]],[[.03,210],[.052,150],[.196,150],[.214,105],[.352,130],[.366,95],[.664,120],[.682,165],[.812,120],[.956,165],[.975,225]]);
+  // lampioni lungo la strada
+  c.save();for(const[x,y]of[[.062,.832],[.215,.826],[.352,.83],[.672,.83],[.816,.828],[.962,.834]]){const X=x*w,Y=y*h,q=54*k;c.strokeStyle='#121b29';c.lineWidth=3*k;c.beginPath();c.moveTo(X,Y);c.lineTo(X,Y-q);c.stroke();c.globalCompositeOperation='lighter';halo(c,X,Y-q,q*1.5,'255,190,110',.55);c.save();c.translate(X,Y);c.scale(1,.24);halo(c,0,0,q*1.6,'255,180,95',.42);c.restore();c.globalCompositeOperation='source-over';c.fillStyle='#fff1cf';c.beginPath();c.arc(X,Y-q,4.6*k,0,7);c.fill()}c.restore();
+  // primo piano: neve in ombra e due abeti scuri che incorniciano
+  c.fillStyle=lin(0,h*.82,0,h,[0,'rgba(20,34,56,0)'],[.45,'rgba(17,29,48,.72)'],[1,'#070e19']);c.fillRect(0,h*.82,w,h*.18);
+  softly(c,4*k,L=>{for(const[x,b,s]of[[-.012,.97,900],[.06,1,560],[1.012,.97,940],[.945,1,600]])pine(L,x*w,b*h,s*k,'#070f1a','rgba(104,128,164,.42)')});
+}
+const BACKGROUNDS={
+  bosco:{n:'Bosco',rim:'#9fd0ff',hemi:'#8fc0ab',fog:'#0c261d',draw:(c,w,h)=>woods(c,w,h,{sky:['#020806','#05140f','#143a2d','#0d2a20','#030a07'],trees:['#0f3126','#0a231b','#06170f'],mist:['22,62,48','16,48,37','9,30,22']})},
+  aurora:{n:'Aurora',rim:'#7dffd0',hemi:'#7fd0c4',fog:'#08202a',draw:(c,w,h)=>woods(c,w,h,{sky:['#02050d','#061626','#0f3240','#0a222c','#03090c'],trees:['#0c2a34','#071c24','#041115'],mist:['20,66,72','12,44,50','7,24,28'],glow:'150,190,150',behind:(c,w,h,k)=>{starsBg(c,w,h,Math.round(500*k)+60);
+    softly(c,7*k,c=>{c.globalCompositeOperation='lighter';for(const[y,amp,len,ph,a,b]of[[.4,.07,.34,.4,'70,255,170','70,120,255'],[.5,.05,.26,2.4,'90,255,200','170,90,255'],[.33,.06,.24,4.1,'60,230,190','120,90,240']])for(let x=-20;x<w+20;x+=7*k+1){const u=x/w,yy=h*(y+amp*Math.sin(u*5+ph)+amp*.5*Math.sin(u*13+ph*2)),L=h*len*(.6+.4*Math.sin(u*29+ph)),q=.1*(.55+.45*Math.sin(u*9+ph*3))+.02,g=c.createLinearGradient(0,yy-L,0,yy+h*.03);g.addColorStop(0,`rgba(${b},0)`);g.addColorStop(.45,`rgba(${b},${q*.55})`);g.addColorStop(.88,`rgba(${a},${q*1.5})`);g.addColorStop(1,`rgba(${a},0)`);c.fillStyle=g;c.fillRect(x,yy-L,7*k+3,L+h*.03)}},'lighter')}})},
+  luna:{n:'Luna',rim:'#a9c8ff',hemi:'#8fa9d0',fog:'#0c1a30',draw:(c,w,h)=>woods(c,w,h,{sky:['#03060f','#0a1732','#2c476e','#182b48','#050a13'],trees:['#14263f','#0c1a2e','#070f1c'],mist:['50,78,116','26,44,72','12,22,38'],glow:'190,170,130',behind:(c,w,h,k)=>{starsBg(c,w,h,Math.round(600*k)+70);halo(c,w*.615,h*.27,h*.42,'190,210,255',.42);const g=c.createRadialGradient(w*.609,h*.26,0,w*.615,h*.27,w*.021);g.addColorStop(0,'#fffdf2');g.addColorStop(1,'#d9dff0');c.fillStyle=g;c.beginPath();c.arc(w*.615,h*.27,w*.021,0,7);c.fill();c.fillStyle='rgba(150,165,200,.28)';for(const[x,y,r]of[[-.4,-.2,.24],[.25,.3,.3],[.3,-.4,.14],[-.2,.45,.16]]){c.beginPath();c.arc(w*(.615+x*.021),h*.27+y*w*.021,r*w*.021,0,7);c.fill()}
+    softly(c,2*k,c=>{ridge(c,w,h,.72,.34,1.7,'#24395c','rgba(214,228,255,.75)');ridge(c,w,h,.75,.22,4.2,'#182a47','rgba(180,204,245,.5)')})}})},
+  paese:{n:'Paese',rim:'#ffd7a6',hemi:'#a3b6d2',fog:'#13233a',draw:village},
+  tramonto:{n:'Tramonto',rim:'#ffb08a',hemi:'#d09a86',fog:'#2a0f14',draw:(c,w,h)=>woods(c,w,h,{sky:['#0f050c','#3d1120','#b3502f','#5e2022','#0f0506'],trees:['#5a1d22','#350f17','#1b070b'],mist:['176,86,54','98,36,34','42,13,16'],glow:'255,170,90',behind:(c,w,h,k)=>{starsBg(c,w,h,Math.round(200*k)+30,.3);halo(c,w*.5,h*.68,h*.6,'255,170,90',.42);softly(c,3*k,c=>ridge(c,w,h,.72,.2,3.6,'#71282a'))}})},
+  tinta:{n:'Tinta unita',draw:(c,w,h)=>{const a=new THREE.Color(CONFIG.bg.color),m=(f)=>'#'+a.clone().multiplyScalar(f).getHexString(),g=c.createRadialGradient(w/2,h*.55,0,w/2,h*.55,h*.95);g.addColorStop(0,m(1));g.addColorStop(.5,m(.42));g.addColorStop(1,m(.07));c.fillStyle=g;c.fillRect(0,0,w,h)}},
+  foto:{n:'La tua foto'}
+};
+const grain=(c,w,h)=>{const d=c.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=rnd(2.5,-2.5);a[i]+=n;a[i+1]+=n;a[i+2]+=n}c.putImageData(d,0,0)};
+let bgPhoto=null,bgJob=0;                                              // bgPhoto: {blob, bmp}
+// la foto viene un po' scurita ai bordi e in basso, così albero e scritta restano leggibili
+const drawPhotoBg=(c,w,h,b)=>{const B=CONFIG.bg.blur*w/900,o=B*2;c.save();if(B)c.filter=`blur(${B}px)`;c.drawImage(b,-o,-o,w+o*2,h+o*2);c.restore();
+  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(4,8,7,.55)');g.addColorStop(.3,'rgba(4,8,7,.2)');g.addColorStop(.68,'rgba(4,8,7,.3)');g.addColorStop(1,'rgba(4,8,7,.88)');c.fillStyle=g;c.fillRect(0,0,w,h)};
+function setBackground(){
+  const B=CONFIG.bg;if(!BACKGROUNDS[B.name]||(B.name==='foto'&&!bgPhoto))return paintBackground('bosco');
+  paintBackground(B.name);
+}
+function paintBackground(name){
+  const D=BACKGROUNDS[name],old=scene.background;let t;
+  if(name==='foto'){const b=bgPhoto.bmp,k=Math.min(1,2048/Math.max(b.width,b.height));t=canvasTexture(Math.round(b.width*k),Math.round(b.height*k),(c,w,h)=>drawPhotoBg(c,w,h,b))}
+  else t=canvasTexture(2048,1280,(c,w,h)=>{D.draw(c,w,h);grain(c,w,h)});
+  t.matrixAutoUpdate=true;scene.background=t;old?.dispose?.();
+  const tone=name==='tinta'?new THREE.Color(CONFIG.bg.color):null;                 // con la tinta unita le luci ne riprendono il colore
+  if(rim){rim.color.set(tone?tone.clone().lerp(new THREE.Color('#ffffff'),.6):D.rim||'#cfe0ff');hemi.color.set(tone?tone.clone().lerp(new THREE.Color('#ffffff'),.45):D.hemi||'#a9b8b4');scene.fog.color.set(tone?tone.clone().multiplyScalar(.25):D.fog||'#10181a');if(composer)fitBackground()}
+}
+async function useBgPhoto(blob){bgPhoto?.bmp.close?.();bgPhoto={blob,bmp:await createImageBitmap(blob)}}
+function fitBackground(){const b=scene.background;if(!b)return;const k=(VW()/VH())/(b.image.width/b.image.height);b.repeat.set(Math.min(1,k),Math.min(1,1/k));b.offset.set((1-b.repeat.x)/2,(1-b.repeat.y)*(CONFIG.bg.name==='foto'?.5:.3))}
+const thumb=(k,to)=>setTimeout(()=>{const b=document.createElement('canvas');b.width=960;b.height=600;BACKGROUNDS[k].draw(b.getContext('2d'),960,600);const c=to.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(b,0,0,240,150)});
+function bgUI(){
+  const cur=CONFIG.bg.name,box=$('bgs');if(!box.children.length){box.innerHTML=Object.entries(BACKGROUNDS).map(([k,d])=>`<button data-bg="${k}"><canvas width="240" height="150"></canvas><span>${t(d.n)}</span></button>`).join('');for(const b of box.children)if(b.dataset.bg!=='foto')thumb(b.dataset.bg,b.firstChild)}
+  for(const b of box.children){const k=b.dataset.bg;b.lastChild.textContent=t(BACKGROUNDS[k].n);b.setAttribute('aria-pressed',k===cur);if(k==='foto'){b.hidden=!bgPhoto;if(bgPhoto&&b.dataset.v!==String(bgJob)){b.dataset.v=bgJob;const c=b.firstChild.getContext('2d'),m=bgPhoto.bmp,s=Math.max(240/m.width,150/m.height);c.drawImage(m,120-m.width*s/2,75-m.height*s/2,m.width*s,m.height*s)}}}
+  $('bg-color-row').hidden=cur!=='tinta';$('bg-blur-row').hidden=cur!=='foto';
+}
+const chooseBg=k=>{CONFIG.bg.name=k;setBackground();bgUI();save()};
+function setupLights(){
+  scene.add(hemi=new THREE.HemisphereLight('#8fc0ab','#3a2410',.55));
+  key=new THREE.DirectionalLight('#ffe0b0',2.5);key.position.set(-20,27,27);key.target.position.set(0,-3,0);scene.add(key,key.target);
+  const s=key.shadow;s.mapSize.set(2048,2048);Object.assign(s.camera,{left:-25,right:25,top:24,bottom:-24,near:5,far:95});s.bias=-.0006;s.normalBias=.06;s.radius=3;s.intensity=.9;
+  rim=new THREE.DirectionalLight('#9fd0ff',1.7);rim.position.set(22,9,-26);scene.add(rim);
+  // bagliore caldo dall'interno, a tre altezze
+  for(const[y,p,r]of[[.12,170,2.5],[.4,100,1.6],[.7,46,.8]])for(const a of[.5,3.6]){const l=new THREE.PointLight(WARM,p*.55,20,1.6);l.position.set(Math.cos(a)*r,TREE.y+y*TREE.h,Math.sin(a)*r);mainGroup.add(l);inner.push([l,y,l.intensity])}
+}
+function setupPostProcessing(){
+  composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:SMALL?2:4}));
+  composer.addPass(new RenderPass(scene,camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),.34,.7,1));
+  composer.addPass(new OutputPass());
+  // vignettatura e grana finissima: legano tutto ed evitano le bande nei toni scuri
+  composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform sampler2D tDiffuse;uniform float t;varying vec2 v;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}void main(){vec3 c=texture2D(tDiffuse,v).rgb;vec2 d=(v-.5)*vec2(1.05,.95);c*=1.-smoothstep(.12,.62,dot(d,d)*1.5)*.6;c+=(h(gl_FragCoord.xy+fract(t)*61.)-.5)*.022;gl_FragColor=vec4(c,1.);}'}));
+}
+const glowTex=pixelTexture(128,(x,y)=>{const d=Math.hypot(x,y),a=Math.max(0,Math.exp(-d*d*5)-Math.exp(-5))/(1-Math.exp(-5));return[255,255,255,a*255]});
+// alone della stella: cuore, sfumatura che arriva a zero prima del bordo, otto raggi sottili
+const rayTex=(()=>{const n=384,D=new Uint16Array(n*n*4),half=THREE.DataUtils.toHalfFloat,one=half(1);for(let i=0;i<n*n;i++){const x=(i%n+.5)/n*2-1,y=((i/n|0)+.5)/n*2-1;const d=Math.hypot(x,y),end=Math.max(0,1-d)**2,ray=(a,b,l,w)=>Math.exp(-Math.abs(a)/l)*Math.exp(-((b/(w*(1.05-Math.min(1,Math.abs(a)))))**2)),u=(x+y)*.7071,v=(x-y)*.7071;
+  const s=Math.min(1,(Math.exp(-d*9)*.9+Math.exp(-d*d*7)*.16+ray(y,x,.3,.011)+ray(x,y,.22,.011)*.85+(ray(u,v,.1,.009)+ray(v,u,.1,.009))*.7)*end);D[i*4]=D[i*4+1]=D[i*4+2]=one;D[i*4+3]=half(s)}
+  const t=new THREE.DataTexture(D,n,n,THREE.RGBAFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t})();
+const candyTex=canvasTexture(128,64,(c,w,h)=>{c.fillStyle=IVORY;c.fillRect(0,0,w,h);c.fillStyle='#9c1420';for(let x=-128;x<256;x+=64){c.beginPath();c.moveTo(x,0);c.lineTo(x+30,0);c.lineTo(x+94,h);c.lineTo(x+64,h);c.fill()}});
+candyTex.wrapS=candyTex.wrapT=THREE.RepeatWrapping;candyTex.repeat.set(5,1);
+
+/* ================= 4. Particelle: ogni elemento conosce due posizioni ================= */
+const treeRadius=t=>TREE.r*Math.pow(1-t,.9)+.4;
+const onTree=(t,a,k)=>{const r=treeRadius(t)*k;return[Math.cos(a)*r,TREE.y+t*TREE.h,Math.sin(a)*r]};
+// galassia a due bracci, sottile ai bordi e più spessa verso la stella
+const GAL_Y=-1.5,inSpace=(wide=1)=>{const r=4.5+31*Math.pow(Math.random(),.72),a=(Math.random()<.5?0:Math.PI)+r*.135+gauss()*(.34+2.2/r)*wide;return[Math.cos(a)*r,GAL_Y+gauss()*(.7+4.6*Math.exp(-r/9)),Math.sin(a)*r]};
+const _m=new THREE.Matrix4(),_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_s=new THREE.Vector3(),_c=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
+class Particle{
+  constructor(tree,quat,scale){this.tree=tree;this.scat=inSpace();this.pos=[...this.scat];this.q=quat;this.scale=scale;this.axis=new THREE.Vector3().randomDirection();this.spin=rnd(.9,.15);this.ang=rnd(6);this.rate=rnd(3.2,1.5);this.ph=rnd(6.28)}
+  update(dt,treeMode,t){
+    const to=treeMode?this.tree:this.scat,k=1-Math.exp(-dt*this.rate),p=this.pos;
+    p[0]+=(to[0]-p[0])*k;p[1]+=(to[1]+(treeMode?0:Math.sin(t*.5+this.ph)*.35)-p[1])*k;p[2]+=(to[2]-p[2])*k;
+    if(treeMode)this.ang-=this.ang*k;else this.ang=(this.ang+this.spin*dt)%6.283;
+    _q2.setFromAxisAngle(this.axis,this.ang);_q.copy(this.q).multiply(_q2);
+  }
+}
+let kinds=[],props=[],particleSystem=[],lights=null,dust=null,branches=[];   // particleSystem: le foto
+const std=(color,metalness,roughness,x)=>new THREE.MeshStandardMaterial({color,metalness,roughness,...x});
+const gold=(r=.2)=>std(GOLD,1,r);
+const euler=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
+// parts: [geometria, materiale] che si muovono insieme (es. pallina e cappuccio)
+function addKind(parts,list,colors,shrink=.15){
+  if(!list.length)return;const meshes=parts.map(([g,m],j)=>{const o=new THREE.InstancedMesh(g,m,list.length);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);if(!j&&colors)list.forEach((p,i)=>o.setColorAt(i,colors(p,i)));mainGroup.add(o);return o});
+  const k={meshes,list,shrink};kinds.push(k);return k;
+}
+// i rami: palchi sovrapposti, bassi e pendenti sotto, più dritti verso la punta
+function growBranches(){
+  branches=[];const T=20;
+  for(let i=0;i<T;i++){const t=Math.pow((i+.35)/T,1.06),R=treeRadius(t),n=Math.round(4+R*1.3),el=-.3+.95*Math.pow(t,1.25);
+    for(let j=0;j<n;j++)branches.push({t,a:i*.77+(j+rnd(.3,-.3))/n*6.283,L:R*rnd(1.07,.84),el:el+rnd(.07,-.07),y:TREE.y+2+t*(TREE.h-2.3)})}
+}
+const along=(b,s)=>{const r=b.L*s;return[Math.cos(b.a)*r,b.y+r*b.el+b.L*.11*s*s,Math.sin(b.a)*r]};
+function sprigGeometry(n){                                              // rametto lungo 1 lungo z, con aghi veri
+  const P=[],N=[],C=[],T=[],a=new THREE.Vector3(),v=(x,y,z,nx,ny,nz,c,t)=>{P.push(x,y,z);a.set(nx,ny,nz).normalize();N.push(a.x,a.y,a.z);C.push(...c);T.push(t)};
+  const bark=[.42,.27,.15];for(let k=0;k<3;k++){const f=k*2.094,g=f+2.094,w=.018;v(Math.cos(f)*w,Math.sin(f)*w,0,Math.cos(f),Math.sin(f),0,bark,0);v(Math.cos(g)*w,Math.sin(g)*w,0,Math.cos(g),Math.sin(g),0,bark,0);v(0,0,.97,Math.cos(f),Math.sin(f),0,bark,0)}
+  for(let i=0;i<n;i++){const z=.03+.95*i/n,f=i*2.39996,ox=Math.cos(f),oy=Math.sin(f)*.6+.12,l=(.31-.13*z)*rnd(1.12,.82),w=.0165,px=-Math.sin(f)*w,py=Math.cos(f)*w,d=.62+rnd(.2),hi=rnd(1.25,.85);
+    v(-px,-py,z,ox*.6,oy+.7,.1,[.42,.55,.42],0);v(px,py,z+.012,ox*.6,oy+.7,.1,[.42,.55,.42],0);v(ox*l*.82,oy*l*.82,z+l*d,ox*.7,oy+.8,.3,[hi*1.05,hi*1.1,hi*.8],1)}
+  const g=new THREE.BufferGeometry();for(const[k,A,s]of[['position',P,3],['normal',N,3],['color',C,3],['tip',T,1]])g.setAttribute(k,new THREE.Float32BufferAttribute(A,s));return g;
+}
+function createParticles(){
+  for(const k of kinds)for(const o of k.meshes){mainGroup.remove(o);o.geometry.dispose();o.material.dispose();o.dispose()}
+  kinds=[];growBranches();const n=CONFIG.particles.count,sum=branches.reduce((s,b)=>s+b.L+1.2,0),X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3();
+  // aghi
+  const needles=[],snow=[];
+  for(const b of branches){const m=Math.max(3,Math.round(n*2.1*(b.L+1.2)/sum));
+    for(let k=0;k<m;k++){const s=k?.16+.76*Math.sqrt(k/m):.86,yaw=k?(k%2?1:-1)*rnd(1.05,.5)*(1.15-s*.4):rnd(.2,-.2),a=b.a+yaw,ds=b.el+.22*s;
+      Z.set(Math.cos(a),ds-(k?.12:0)+rnd(.14,-.14),Math.sin(a)).normalize();X.crossVectors(UP,Z).normalize();Y.crossVectors(Z,X);
+      const p=new Particle(along(b,s),new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(X,Y,Z)).multiply(_q.setFromAxisAngle(_p.set(0,0,1),rnd(.5,-.5))),rnd(2.75,2.05)*(.62+.38*(1-b.t))*(k?1.05-.22*s:1));
+      p.s=s;p.rate=rnd(3,1.5);needles.push(p);snow.push(s>.55&&Math.random()<.5?rnd(.95,.35):0)}}
+  const mat=std('#ffffff',0,.72,{vertexColors:true,side:THREE.DoubleSide});
+  mat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float tip,frost;').replace('#include <color_vertex>','#include <color_vertex>\nvec3 up=normalize(mat3(instanceMatrix)*normal);vColor.rgb=mix(vColor.rgb,vec3(.62,.7,.72),frost*tip*smoothstep(.35,.85,up.y));');
+    s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'))};
+  const green=['#1c5b3a','#24683f','#174d33','#2f7547','#1f5f44'],geo=sprigGeometry(SMALL?52:84);geo.setAttribute('frost',new THREE.InstancedBufferAttribute(new Float32Array(snow),1));
+  addKind([[geo,mat]],needles,(p,i)=>_c.set(green[i%5]).multiplyScalar(rnd(1.15,.85)*(.28+.82*p.s*p.s)),.52);          // i rametti interni sono in ombra
+  // decorazioni appese sotto i rami, più grandi in basso, senza sovrapporsi
+  const used=[],hang=(num,lo,hi,s0=.72,s1=.97)=>{const out=[];for(let tries=0;out.length<num&&tries<num*30;tries++){const b=branches[Math.random()*branches.length|0];if(Math.random()>b.L/TREE.r+.18||b.t>.93)continue;const p=along(b,rnd(s1,s0)),r=(lo+(hi-lo)*(1-b.t))*rnd(1.12,.86);p[1]-=.12;const c=[p[0],p[1]-r*1.3,p[2]];if(used.some(u=>Math.hypot(u[0]-c[0],u[1]-c[1],u[2]-c[2])<u[3]+r+.3))continue;used.push([...c,r]);const q=new Particle(p,euler(0,Math.PI/2-b.a,0),r);q.b=b;out.push(q)}return out};
+  const k=Math.sqrt(n/1500),ball=()=>new THREE.SphereGeometry(1,28,20).translate(0,-1.3,0),cap=()=>new THREE.CylinderGeometry(.2,.24,.24,12).translate(0,-.28,0),vary=c=>()=>_c.set(c).multiplyScalar(rnd(1.15,.85));
+  const drop=new THREE.LatheGeometry([[0,-3],[.05,-2.75],[.16,-2.3],[.5,-1.75],[.72,-1.25],[.6,-.8],[.28,-.45],[.2,-.2],[0,-.16]].map(p=>new THREE.Vector2(...p)),24);
+  addKind([[ball(),std('#ffffff',.55,.13)],[cap(),gold()]],hang(Math.round(66*k),.4,.86),vary('#a81020'));
+  addKind([[ball(),std('#ffffff',1,.17)],[cap(),gold()]],hang(Math.round(46*k),.36,.78),vary(GOLD));
+  addKind([[ball(),std('#ffffff',.15,.62)],[cap(),gold()]],hang(Math.round(26*k),.36,.74),vary('#7d0c18'));
+  addKind([[ball(),std('#ffffff',.35,.28)],[cap(),gold()]],hang(Math.round(20*k),.32,.6),vary(IVORY));
+  addKind([[drop,std('#ffffff',1,.2)]],hang(Math.round(22*k),.3,.56),vary(GOLD));
+  const pts=[[-.3,-2.1],[-.3,-1.4],[-.3,-.6],[-.22,-.2],[.06,0],[.34,-.2],[.4,-.5]].map(p=>new THREE.Vector3(p[0],p[1],0));
+  addKind([[new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),26,.13,9),std('#ffffff',.05,.22,{map:candyTex})]],hang(Math.round(11*k),.62,.92,.88,.98));
+  addKind([[new THREE.BoxGeometry(1.3,1.3,1.3).translate(0,-1,0),std('#ffffff',.2,.5)],[new THREE.BoxGeometry(.24,1.34,1.34).translate(0,-1,0),gold(.28)],[new THREE.BoxGeometry(1.34,1.34,.24).translate(0,-1,0),gold(.28)]],hang(Math.round(9*k),.5,.8),(p,i)=>_c.set(i%2?RED:'#1b5238'));
+  createLights(Math.round(210+n*.17));settle=0;shownPower=-1;
+}
+// lucine: punti caldi fra i rami, con cuore bianco e alone che sfuma a zero
+const pointShader=(vert,frag,uniforms)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:{value:0},px:{value:1},mix_:{value:0},lit:{value:1.3},...uniforms},vertexShader:vert,fragmentShader:frag});
+function createLights(n){
+  if(lights){mainGroup.remove(lights);lights.geometry.dispose();lights.material.dispose()}
+  const list=[],S=new Float32Array(n),H=new Float32Array(n);
+  for(let i=0;i<n;i++){let b;do b=branches[Math.random()*branches.length|0];while(Math.random()>b.L/TREE.r+.2);const p=along(b,rnd(1,.45));p[1]+=.16;list.push(new Particle(p,_q,1));S[i]=rnd(1.75,.95);H[i]=rnd(6.28)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('s',new THREE.BufferAttribute(S,1));g.setAttribute('h',new THREE.BufferAttribute(H,1));
+  lights=new THREE.Points(g,pointShader(`attribute float s,h;uniform float t,px,lit;varying float vA;void main(){vec4 m=modelViewMatrix*vec4(position,1.);m.xyz*=1.-.25/length(m.xyz);gl_Position=projectionMatrix*m;vA=.72+.28*sin(t*(1.+fract(h*3.)*1.6)+h);float hh=(position.y-(${TREE.y.toFixed(1)}))/${TREE.h.toFixed(1)},on=smoothstep(hh,hh+.06,lit);vA*=on*(1.+2.2*exp(-max(0.,lit-hh)*9.)*step(lit,1.29));gl_PointSize=s*px/-m.z;}`,
+    'varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;float e=max(0.,1.-d);vec3 c=vec3(1.,.56,.2)*exp(-d*d*9.)*.55+vec3(1.,.8,.5)*smoothstep(.24,.1,d)*4.5;gl_FragColor=vec4(c*e*vA,1.);}'));
+  lights.frustumCulled=false;lights.list=list;mainGroup.add(lights);
+}
+function starGeometry(){const P=[],o=[];for(let i=0;i<10;i++){const r=i%2?.78:2,a=Math.PI/2+i*Math.PI/5;o.push([Math.cos(a)*r,Math.sin(a)*r,0])}
+  for(const z of[.62,-.62])for(let i=0;i<10;i++){const a=o[i],b=o[(i+1)%10];P.push(...(z>0?[0,0,z,...a,...b]:[0,0,z,...b,...a]))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return g}
+function createProps(){
+  trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.85,TREE.h+1.5,14),std('#2a1a10',0,.95));trunk.position.y=FLOOR+(TREE.h+1.5)/2;trunk.castShadow=trunk.receiveShadow=true;mainGroup.add(trunk);
+  core=new THREE.Mesh(new THREE.ConeGeometry(TREE.r*.42,TREE.h*.86,20),std('#04100a',0,1));core.position.y=TREE.y+1.6+TREE.h*.43;mainGroup.add(core);
+  star=new THREE.Group();star.position.y=TREE.y+TREE.h+1.3;mainGroup.add(star);
+  star.add(star.body=new THREE.Mesh(starGeometry(),std(GOLD,.85,.24,{emissive:'#ffae35',emissiveIntensity:.6})));
+  starGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:rayTex,color:new THREE.Color('#ffb55c').multiplyScalar(1.15),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));starGlow.scale.setScalar(17);star.add(starGlow);
+  starLight=new THREE.PointLight(WARM,90,16,1.7);starLight.position.set(0,.5,1.5);star.add(starLight);
+  // pavimento: buio e lucido, con una pozza di luce calda che sfuma nel nulla
+  const flat=(m,y)=>{const o=new THREE.Mesh(new THREE.CircleGeometry(58,64),m);o.rotation.x=-Math.PI/2;o.position.y=y;mainGroup.add(o);return o};
+  floor=flat(new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,map:pixelTexture(512,(x,y)=>{const d=Math.hypot(x,y),w=Math.exp(-((d*3.6)**2)),w2=Math.exp(-((d*1.9)**2)),e=Math.max(0,1-d),a=e*e*(3-2*e);return[5+92*w+18*w2,12+56*w+17*w2,9+27*w+12*w2,255*Math.min(1,a*1.25)]})}),FLOOR);
+  shade=flat(new THREE.ShadowMaterial({opacity:.62,transparent:true,depthWrite:false,fog:false}),FLOOR+.02);shade.receiveShadow=true;
+  if(!SMALL){
+    mirror=new Reflector(new THREE.CircleGeometry(46,48),{textureWidth:1024,textureHeight:1024,clipBias:.002,multisample:0,shader:{name:'pavimento',uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},k:{value:1}},
+      vertexShader:'uniform mat4 textureMatrix;varying vec4 u;varying vec2 p;void main(){u=textureMatrix*vec4(position,1.);p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'uniform sampler2D tDiffuse;uniform float k;varying vec4 u;varying vec2 p;void main(){vec2 q=u.xy/u.w;vec3 c=vec3(0.);float n=0.;for(int i=0;i<16;i++){float f=float(i),r=sqrt(f/16.),a=f*2.4;vec2 o=vec2(cos(a),sin(a)*1.7)*r*.0062;c+=min(texture2D(tDiffuse,q+o).rgb,vec3(5.));n+=1.;}gl_FragColor=vec4(c/n*k*.5*exp(-dot(p,p)/700.),1.);}'}});
+    mirror.material.transparent=true;mirror.material.blending=THREE.AdditiveBlending;mirror.material.depthWrite=false;mirror.rotation.x=-Math.PI/2;mirror.position.y=FLOOR+.04;mirror.renderOrder=2;mainGroup.add(mirror);
+    const render=mirror.onBeforeRender;mirror.onBeforeRender=(r,s,c)=>{const b=s.background;s.background=null;floor.visible=shade.visible=false;if(snow)snow.visible=false;r.setClearColor(0x000000,1);render.call(mirror,r,s,c);s.background=b;floor.visible=shade.visible=true;if(snow)snow.visible=true};
+  }
+  // pacchi: carta a tinta unita o con un disegno minuto, nastro e fiocco
+  const print=(bg,fg,kind)=>{const t=canvasTexture(256,256,c=>{c.fillStyle=bg;c.fillRect(0,0,256,256);c.fillStyle=c.strokeStyle=fg;c.lineWidth=5;for(let y=0;y<8;y++)for(let x=0;x<8;x++){const X=x*32+(y%2)*16,Y=y*32+16;if(kind==='dot'){c.beginPath();c.arc(X,Y,3.6,0,7);c.fill()}else if(kind==='line'&&!y){c.fillRect(x*32+12,0,5,256)}}});t.anisotropy=4;return t};
+  const loop=new THREE.TorusGeometry(.42,.085,8,22).scale(1,.72,1.9),knot=new THREE.SphereGeometry(.2,14,10),unit=new RoundedBoxGeometry(1,1,1,3,.035);
+  [[2.2,5,3.6,2.7,3.2,RED,GOLD,'dot'],[3.05,6.9,2.5,1.9,2.5,IVORY,RED,'line'],[1.35,7.2,2.8,2.1,2.4,'#174a33',GOLD,''],[.62,6.4,2.2,3,2.2,GOLD,RED,''],[4,6.4,3,2.3,2.8,'#174a33',IVORY,'dot'],[4.9,6.6,2.6,1.7,2.6,RED,IVORY,''],[5.75,6.6,2.8,2.4,2.4,IVORY,'#174a33','dot'],[1.75,8.6,1.7,1.2,1.7,GOLD,IVORY,'']].forEach(([an,r,w,h,d,paper,rib,kind])=>{
+    const g=new THREE.Group(),metal=paper===GOLD,pm=metal?gold(.34):std(kind?'#ffffff':paper,.05,.55,kind?{map:print(paper,rib===GOLD?'#d9a64c':rib,kind)}:{}),rm=rib===GOLD?gold(.26):std(rib,.1,.4),add=(geo,m,x,y,z,py,px=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.scale.set(x,y,z);o.position.set(px,py,0);o.rotation.set(0,ry,rz);o.castShadow=o.receiveShadow=true;g.add(o)};
+    add(unit,pm,w,h,d,h/2);add(unit,rm,.34,h+.05,d+.05,h/2);add(unit,rm,w+.05,h+.05,.34,h/2);
+    for(const s of[1,-1]){add(loop,rm,1,1,1,h+.3,s*.42,0,s*.45)}for(const s of[1,-1])add(loop,rm,.8,.8,.8,h+.26,0,Math.PI/2+s*.3,.3*s);add(knot,rm,1,1,1,h+.3);
+    const p=new Particle([Math.cos(an)*r,FLOOR,Math.sin(an)*r],euler(0,rnd(6),0),1);p.obj=g;p.spin*=.5;mainGroup.add(g);props.push(p)});
+  scrim=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#030806',transparent:true,opacity:0,depthWrite:false,fog:false}));scrim.visible=false;scene.add(scrim);
+}
+// nastro di luce che sale attorno all'albero e, nella nebulosa, diventa la polvere dei bracci
+function createDust(){
+  if(dust){mainGroup.remove(dust);dust.geometry.dispose();dust.material.dispose();dust=null}
+  const n=CONFIG.particles.dust;if(!n)return;const U=new Float32Array(n*4),B=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const wide=i%5===0?1.5:.34;U.set([Math.random(),gauss()*wide,gauss()*wide*1.25,Math.random()],i*4);
+    const c=i%6===0,p=c?[gauss()*3.6,GAL_Y+gauss()*2,gauss()*3.6]:inSpace(.8);B.set(p,i*3)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(B,3));g.setAttribute('u',new THREE.BufferAttribute(U,4));
+  dust=new THREE.Points(g,pointShader(`attribute vec4 u;uniform float t,px,mix_,lit;varying float vA;
+    void main(){float r=u.w,h=fract(u.x+t*.011),R=${TREE.r.toFixed(2)}*pow(1.-h,.9)*1.17+.9+u.y,a=h*22.+2.2;
+    vec3 tree=vec3(cos(a)*R,${(TREE.y-.5).toFixed(2)}+h*${(TREE.h+1).toFixed(2)}+u.z,sin(a)*R);float k=smoothstep(r*.4,.6+r*.4,mix_);
+    vec3 p=mix(tree,position,k);p.y+=sin(t*.6+r*40.)*.12;float tw=pow(.5+.5*sin(t*(1.+r*2.)+r*90.),3.);
+    vA=(.3+.9*tw)*mix(smoothstep(0.,.05,h)*smoothstep(1.,.9,h),.85,k)*smoothstep(.55,1.15,lit);vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=(.2+pow(r,6.)*.55)*px/-m.z;}`,
+    'varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.,e=max(0.,1.-d);gl_FragColor=vec4(vec3(1.,.72,.36)*exp(-d*d*5.)*e*vA*1.7,1.);}'));
+  dust.frustumCulled=false;mainGroup.add(dust);shownPower=-1;
+}
+// neve: tre distanze, fiocchi morbidi; quelli vicini sono grandi e appena visibili, come fuori fuoco
+let snow=null;
+function createSnow(){
+  if(snow){scene.remove(snow);snow.geometry.dispose();snow.material.dispose();snow=null}
+  const n=CONFIG.snow.count;if(!n)return;const P=new Float32Array(n*3),D=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const l=i%70===0?2:i%4===0?1:0;P.set([rnd(1,-1)*[66,44,16][l],rnd(34,-34),[rnd(-8,-60),rnd(26,-8),rnd(50,34)][l]],i*3);D.set([[.3,.34,1.5][l]*rnd(1.3,.6),[.5,.8,.08][l]*rnd(1.1,.6),rnd(1)],i*3)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('d',new THREE.BufferAttribute(D,3));
+  snow=new THREE.Points(g,pointShader(`attribute vec3 d;uniform float t,px,size,front;varying float vA;
+    void main(){vec3 p=position;p.y=mod(p.y+34.-t*(1.1+d.z*1.5),68.)-34.;p.x+=sin(t*.35+d.z*30.)*1.6+sin(t*.13+d.z*9.)*2.;p.z+=cos(t*.3+d.z*50.);vec4 m=viewMatrix*vec4(p,1.);
+    vA=d.y*mix(1.,smoothstep(front,front+3.,-m.z),step(.01,front));gl_Position=projectionMatrix*m;gl_PointSize=min(d.x*size*px/-m.z,px*.2);}`,
+    'varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.86,.93,.95),smoothstep(1.,.15,r)*vA);}',{size:{value:1},front:{value:0}}));
+  snow.material.blending=THREE.NormalBlending;snow.frustumCulled=false;scene.add(snow);
+}
+
+/* ================= 5. Foto ================= */
+// Cartoline disegnate qui: riempiono l'albero finché non carichi le tue foto
+function createDefaultPhotos(){
+  const pine=(c,x,y,s,col)=>{c.fillStyle=col;for(let i=0;i<4;i++){const w=s*(.24+i*.13),t=y-s+i*s*.2;c.beginPath();c.moveTo(x,t);c.quadraticCurveTo(x+w*.4,t+s*.25,x+w,t+s*.36);c.lineTo(x-w,t+s*.36);c.quadraticCurveTo(x-w*.4,t+s*.25,x,t);c.fill()}};
+  const sky=(c,w,h,a,b)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,w,h)};
+  const disc=(c,x,y,r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+  const flakes=(c,w,h)=>{for(let i=0;i<70;i++)disc(c,rnd(w),rnd(h),rnd(5,1.5),'rgba(255,255,255,.75)')};
+  const hill=(c,w,h,y,a,col,ph)=>{c.fillStyle=col;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w+8;x+=8)c.lineTo(x,y+Math.sin(x/w*5+ph)*a);c.lineTo(w,h);c.fill()};
+  const forest=(a,b,far,mid,near,moon)=>(c,w,h)=>{sky(c,w,h,a,b);disc(c,w*.7,h*.24,w*.12,moon);hill(c,w,h,h*.55,28,far,1);for(let i=0;i<9;i++)pine(c,w*(i+.3)/9,h*.68+Math.sin(i*2)*12,h*.17,mid);hill(c,w,h,h*.7,18,near,3);pine(c,w*.2,h*.95,h*.46,far);pine(c,w*.84,h*.9,h*.34,mid);flakes(c,w,h)};
+  const house=(a,b,wall)=>(c,w,h)=>{sky(c,w,h,a,b);hill(c,w,h,h*.62,20,'#dfe9ea',0);pine(c,w*.14,h*.76,h*.42,'#1f4f3b');pine(c,w*.9,h*.74,h*.5,'#1a4333');c.fillStyle=wall;c.fillRect(w*.28,h*.5,w*.46,h*.28);c.fillStyle='#fbfaf5';c.beginPath();c.moveTo(w*.2,h*.52);c.lineTo(w*.51,h*.27);c.lineTo(w*.82,h*.52);c.fill();c.fillStyle=wall;c.beginPath();c.moveTo(w*.3,h*.52);c.lineTo(w*.51,h*.35);c.lineTo(w*.72,h*.52);c.fill();c.fillStyle='#ffce6b';for(const x of[.34,.59]){c.fillRect(w*x,h*.57,w*.09,h*.09)}c.fillStyle='#3d1a17';c.fillRect(w*.47,h*.62,w*.09,h*.16);disc(c,w*.515,h*.45,w*.035,'#ffce6b');hill(c,w,h,h*.79,10,'#fbfdfb',2);flakes(c,w,h)};
+  const bauble=(bg1,bg2,ball,band)=>(c,w,h)=>{sky(c,w,h,bg1,bg2);c.strokeStyle='#17402d';c.lineWidth=7;for(let i=0;i<46;i++){const x=w*i/45;c.beginPath();c.moveTo(x,h*.12+Math.sin(i)*6);c.lineTo(x+rnd(50,-50),h*.12+rnd(110,30));c.stroke()}c.strokeStyle='#e8c069';c.lineWidth=4;c.beginPath();c.moveTo(w/2,h*.14);c.lineTo(w/2,h*.36);c.stroke();c.fillStyle='#e8c069';c.fillRect(w*.455,h*.345,w*.09,h*.045);const r=w*.27,y=h*.6;disc(c,w/2,y,r,ball);c.save();c.beginPath();c.arc(w/2,y,r,0,7);c.clip();c.fillStyle=band;c.beginPath();for(let x=0;x<=w;x+=26)c.lineTo(x,y-28+(x/26%2?-20:14));for(let x=w;x>=0;x-=26)c.lineTo(x,y+38+(x/26%2?-20:14));c.fill();c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.arc(w/2+r*.35,y+r*.3,r*1.15,0,7);c.arc(w/2-r*.2,y-r*.2,r*1.1,0,7,true);c.fill();c.restore();c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.ellipse(w/2-r*.45,y-r*.5,r*.2,r*.1,-.7,0,7);c.fill()};
+  const candle=(c,w,h)=>{sky(c,w,h,'#4d0f17','#8d1d27');const g=c.createRadialGradient(w/2,h*.34,0,w/2,h*.34,h*.42);g.addColorStop(0,'rgba(255,205,110,.85)');g.addColorStop(1,'rgba(255,170,70,0)');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#f6ead2';c.fillRect(w*.4,h*.46,w*.2,h*.36);c.fillStyle='#e2cfa8';c.fillRect(w*.53,h*.46,w*.07,h*.36);c.fillStyle='#fff3c4';c.beginPath();c.moveTo(w/2,h*.24);c.bezierCurveTo(w*.6,h*.36,w*.57,h*.44,w/2,h*.44);c.bezierCurveTo(w*.43,h*.44,w*.4,h*.36,w/2,h*.24);c.fill();c.fillStyle='#1f5a3e';for(let i=0;i<11;i++){c.save();c.translate(w/2+(i-5)*w*.07,h*.84+Math.abs(i-5)*5);c.rotate((i-5)*.28);c.beginPath();c.ellipse(0,0,w*.045,h*.09,0,0,7);c.fill();c.restore()}for(const x of[.42,.5,.58])disc(c,w*x,h*.82,w*.032,'#e63a3f')};
+  const gift=(c,w,h)=>{sky(c,w,h,'#184835','#2a6b4c');flakes(c,w,h);c.fillStyle='#b81c29';c.fillRect(w*.22,h*.48,w*.56,h*.36);c.fillStyle='#8f1420';c.fillRect(w*.6,h*.48,w*.18,h*.36);c.fillStyle='#d02a35';c.fillRect(w*.18,h*.4,w*.64,h*.1);c.fillStyle='#f0c566';c.fillRect(w*.45,h*.4,w*.1,h*.44);c.strokeStyle='#f0c566';c.lineWidth=w*.045;for(const s of[-1,1]){c.beginPath();c.moveTo(w/2,h*.4);c.bezierCurveTo(w/2+s*w*.32,h*.16,w/2+s*w*.36,h*.42,w/2,h*.4);c.stroke()}};
+  const P=[540,660],Q=[660,540];
+  const night=['#07241b','#2d6350','#1c4a3a','#0e2e23','#e4ebdf','#f6e3b4'],dusk=['#3a0a12','#b9683f','#6a1a22','#360c13','#f1e2cc','#f6dfae'],dawn=['#6f5326','#e9cf94','#8f7a45','#3d4a2c','#f7eeda','#fffaf0'],pearl=['#c9b88f','#f1e6cd','#7d9480','#2b4c3c','#fbf5e8','#fffdf6'];
+  // finitura comune: luce al centro, bordi più scuri, grana di carta
+  const finish=d=>(c,w,h)=>{d(c,w,h);const g=c.createRadialGradient(w*.45,h*.4,w*.1,w/2,h/2,w*.85);g.addColorStop(0,'rgba(255,214,140,.16)');g.addColorStop(.5,'rgba(60,30,10,.04)');g.addColorStop(1,'rgba(10,8,4,.5)');c.fillStyle=g;c.fillRect(0,0,w,h);const I=c.getImageData(0,0,w,h),D=I.data;for(let i=0;i<D.length;i+=4){const n=rnd(13,-13);D[i]+=n;D[i+1]+=n;D[i+2]+=n}c.putImageData(I,0,0)};
+  [[P,forest(...night)],[Q,house('#0c2a20','#3f7560','#7d1420')],[P,bauble('#efe3c8','#d3bb8a','#8e0f1b','#f0c67a')],[P,candle],[Q,forest(...dusk)],[P,gift],[Q,house('#3a0c13','#c47a48','#1f4a38')],[P,bauble('#1b4d39','#0b2b20','#d9a64c','#f6ead0')],[P,forest(...pearl)],[Q,forest(...dawn)]]
+    .forEach(([s,d],i)=>addPhotoToScene(canvasTexture(s[0],s[1],finish(d)),s[0]/s[1],null,i));
+}
+const goldMat=std(GOLD,.75,.3,{emissive:GOLD,emissiveIntensity:.22}),paperMat=std('#e4e2dd',0,.85,{emissive:'#f1ede4',emissiveIntensity:.13}),sharedMat=new Set([goldMat,paperMat]);
+// stampa con bordo avorio, filo d'oro attorno alla foto e un perno dorato in alto
+function addPhotoToScene(tex,aspect,id){
+  tex.anisotropy=8;const w=aspect>=1?1:aspect,h=aspect>=1?1/aspect:1,b=.075,f=.012,g=new THREE.Group(),pm=new THREE.MeshBasicMaterial({map:tex,color:new THREE.Color(.86,.86,.86),fog:false});
+  const pair=(a,b,z)=>mergeGeometries([new THREE.PlaneGeometry(a,b).translate(0,0,z),new THREE.PlaneGeometry(a,b).rotateY(Math.PI).translate(0,0,-z)]);
+  const paper=new THREE.Mesh(new THREE.BoxGeometry(w+b*2,h+b*2,.02),paperMat);paper.castShadow=true;
+  g.add(paper,new THREE.Mesh(mergeGeometries([pair(w+f*2,h+f*2,.0115),new THREE.SphereGeometry(.02,12,8).translate(0,h/2+b*.5,.018)]),goldMat),new THREE.Mesh(pair(w,h,.0135),pm));
+  const p=new Particle([0,0,0],new THREE.Quaternion(),1);p.obj=g;p.id=id;p.w=w+b*2;p.h=h+b*2;p.rate=2.6;p.tex=tex;p.mat=pm;p.dyn=new THREE.Quaternion();p.cap='';g.userData.p=p;photoGroup.add(g);particleSystem.push(p);return p;
+}
+function removePhoto(p){photoGroup.remove(p.obj);p.tex.dispose();p.hi?.dispose();p.obj.children.forEach(m=>{m.geometry.dispose();if(!sharedMat.has(m.material))m.material.dispose()});particleSystem=particleSystem.filter(x=>x!==p);if(STATE.focusTarget===p)setMode('SCATTER')}
+function layoutPhotos(){
+  // sull'albero: a spirale, appena fuori dai rami; nella nebulosa: anelli ordinati attorno alla stella
+  const n=particleSystem.length,s=clamp(4/Math.sqrt(Math.max(n,8)/10),1.15,4.2),top=n>24?.78:.62;let ring=0,first=0,cap=10;
+  particleSystem.forEach((p,i)=>{const t=.06+top*Math.pow((i+.5)/n,1.1),a=i*2.39996+1.2;p.tree=onTree(t,a,1.03);p.tree[0]+=Math.cos(a)*.9;p.tree[2]+=Math.sin(a)*.9;p.q=euler(-.2,Math.PI/2-a,rnd(.09,-.09));p.scale=s*(1-t*.22);
+    if(i>=first+cap){first+=cap;ring++;cap=Math.round(cap*1.5)}const m=Math.min(cap,n-first),b=(i-first)/m*6.283+ring*.3+.3,r=(n>10?14:18.5)+ring*6;
+    p.scat=[Math.cos(b)*r,GAL_Y+3+(i%2)*1.3,Math.sin(b)*r];p.big=clamp(1.18*5/(p.scale*Math.sqrt(Math.max(1,n/10))*1.15),.9,1.7)});
+  settle=0;shownPower=-1;
+  photoNote();
+}
+const photoNote=()=>{const n=particleSystem.filter(p=>p.id).length;$('photo-note').textContent=n?t("{n} foto tua sull'albero, salvata in questo browser. Puoi aggiungerne altre quando vuoi.|{n} foto tue sull'albero, salvate in questo browser. Puoi aggiungerne altre quando vuoi.",{n}):t("Puoi sceglierne tante insieme, trascinarle nella pagina o incollarle. Le cartoline di esempio spariranno.")};
+const toCanvas=async(blob,max)=>{const bmp=await createImageBitmap(blob,{imageOrientation:'from-image'}),k=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=Math.max(1,Math.round(bmp.width*k)),h=Math.max(1,Math.round(bmp.height*k)),t=canvasTexture(w,h,c=>{c.imageSmoothingQuality='high';c.drawImage(bmp,0,0,w,h)});bmp.close();return t};
+const toBlob=(c,q)=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
+async function createPhoto(blob,id,fresh,cap=''){
+  let big=blob;if(fresh){const t=await toCanvas(blob,1600);big=await toBlob(t.image,.88);t.dispose()}      // si conserva una copia ridotta
+  const tex=await toCanvas(big,SMALL?384:512);
+  particleSystem.filter(p=>!p.id).forEach(removePhoto);                                                     // via le cartoline di esempio
+  const p=addPhotoToScene(tex,tex.image.width/tex.image.height,id);p.blob=big;p.cap=cap||'';
+  const k=200/Math.max(tex.image.width,tex.image.height),m=document.createElement('canvas');m.width=Math.ceil(tex.image.width*k);m.height=Math.ceil(tex.image.height*k);m.getContext('2d').drawImage(tex.image,0,0,m.width,m.height);p.thumb=m.toDataURL('image/jpeg',.7);
+  return big;
+}
+let sharp=null;
+async function sharpen(p){
+  if(sharp===p)return;if(sharp?.hi){sharp.mat.map=sharp.tex;sharp.hi.dispose();sharp.hi=null}sharp=p;if(!p?.blob)return;
+  try{const t=await toCanvas(p.blob,1600);if(sharp!==p||!particleSystem.includes(p)){t.dispose();return}t.anisotropy=8;p.hi=t;p.mat.map=t}catch(e){console.warn(e)}
+}
+let adding=false;
+async function addFiles(list){
+  const files=[...list].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|heic|avif)$/i.test(f.name));if(!files.length)return;
+  if(adding){toast(t('Sto ancora appendendo le foto di prima. Riprova fra un attimo.'));return}adding=true;let ok=0,bad=0,unsaved=0;
+  for(const f of files){
+    if(files.length>1)toast(t('Appendo la foto {a} di {b}',{a:ok+bad+1,b:files.length}),60000);
+    const id=Date.now()+'-'+String(ok+bad).padStart(4,'0')+Math.random().toString(36).slice(2,6);
+    try{const b=await createPhoto(f,id,true);ok++;if(!await savePhotoToDB({id,blob:b}))unsaved++}catch(e){console.warn(e);bad++}
+    if(ok%6===1)layoutPhotos();await new Promise(r=>setTimeout(r));                                         // la scena resta viva
+  }
+  adding=false;if(!particleSystem.length)createDefaultPhotos();layoutPhotos();if($('delete-manager').open)renderManager();
+  const n=particleSystem.filter(p=>p.id).length;
+  toast([ok?t("Una foto sull'albero. Tocca Aggiungi per metterne altre.|{n} foto sull'albero.",{n}):'',bad?t('{n} file non è leggibile: prova con JPG o PNG.|{n} file non sono leggibili: prova con JPG o PNG.',{n:bad}):'',unsaved?t('Questo browser non le conserverà dopo la chiusura.'):''].filter(Boolean).join(' '));
+}
+
+/* ================= 6. Forme: TREE, SCATTER, FOCUS ================= */
+function setMode(mode){
+  if(mode!==STATE.mode||!settle){settle=0;STATE.aim=mode==='TREE'||mode==='FOCUS'&&STATE.mode==='SCATTER'?null:VW()<VH()?.85:.5}STATE.mode=mode;if(mode!=='FOCUS')STATE.focusTarget=null;
+  sharpen(STATE.focusTarget);const cap=STATE.focusTarget?.cap||'';if(cap){$('caption').textContent=cap;cjk('caption',cap)}$('caption').classList.toggle('on',!!cap&&!REC);
+  $('browse').hidden=mode!=='FOCUS'||particleSystem.length<2;$('browse-n').textContent=t('{a} di {b}',{a:particleSystem.indexOf(STATE.focusTarget)+1,b:particleSystem.length});
+  document.querySelectorAll('#dock button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  $('title-container').classList.toggle('away',mode==='FOCUS');
+}
+function triggerPhotoGrab(p){
+  let best=p,md=Infinity;
+  if(!best)for(const q of particleSystem){if(q===STATE.focusTarget)continue;q.obj.getWorldPosition(_v);const front=_v.z;_v.project(camera);const d=Math.hypot(_v.x,_v.y)-front*.03;if(d<md){md=d;best=q}}
+  best??=particleSystem[0];if(!best)return;STATE.focusTarget=best;setMode('FOCUS');
+}
+const browse=d=>{const l=particleSystem,i=l.indexOf(STATE.focusTarget);if(i<0||l.length<2)return;triggerPhotoGrab(l[(i+d+l.length)%l.length])};
+const grab=()=>STATE.mode==='FOCUS'?browse(1):triggerPhotoGrab();
+const startRotate=d=>{manualRotateState.x=d==='up'?-1:d==='down'?1:manualRotateState.x;manualRotateState.y=d==='left'?-1:d==='right'?1:manualRotateState.y};
+const stopRotate=()=>{manualRotateState.x=manualRotateState.y=0};
+const resetRotation=()=>{STATE.rot.x=0;STATE.rot.y=.4;STATE.vel.x=STATE.vel.y=0;STATE.zoom=1;STATE.aim=STATE.mode==='SCATTER'?.5:null};
+const requestMode=m=>m==='FOCUS'?grab():setMode(m);
+
+/* ================= 7. Animazione ================= */
+let last=0,time=0,spread=0,settle=0,slow=0,warm=0;
+const animate=now=>{requestAnimationFrame(animate);const raw=now-last,dt=Math.min(.05,raw/1000||.016);last=now;if(document.hidden||REC)return;
+  // se il dispositivo fatica, si tolgono prima i riflessi, poi le ombre, poi la definizione
+  if(raw<1500&&++warm>20){slow+=(raw-slow)*.03;if(warm>120&&slow>27&&QUALITY<3){setQuality(QUALITY+1);warm=0;slow=16}}
+  step(dt)};
+function setQuality(q){QUALITY=q;if(mirror&&q>0){mainGroup.remove(mirror);mirror.dispose();mirror=null}key.castShadow=q<2;shade.visible=q<2;renderer.setPixelRatio(Math.min(devicePixelRatio,[1.75,1.75,1.4,1][q]));resize()}
+const ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+let shownPower=-1;
+function applyPower(p){                                                 // 0 buio, 1 acceso: lucine dal basso, poi la stella, poi la stanza
+  if(p===shownPower)return;shownPower=p;const room=ss(.45,1,p),st=ss(.74,.92,p);
+  key.intensity=2.5*(.03+.97*room);hemi.intensity=.55*(.2+.8*room);rim.intensity=1.7*(.3+.7*room);scene.environmentIntensity=.8*(.07+.93*room);
+  for(const[l,y,i]of inner)l.intensity=i*ss(y*.62,y*.62+.3,p);
+  for(const o of[lights,dust])if(o)o.material.uniforms.lit.value=p*1.3;
+  star.body.material.emissiveIntensity=.6*st;starGlow.material.opacity=st*(1+1.3*(1-ss(.92,1,p)));starLight.intensity=90*st;floor.material.color.setScalar(.12+.88*room);
+  for(const f of particleSystem)f.mat.color.setScalar(.86*(.035+.965*room));paperMat.emissiveIntensity=.13*room;goldMat.emissiveIntensity=.22*room;
+}
+function step(dt,draw=true){
+  if(STATE.lighting){STATE.power=Math.min(1,STATE.power+dt/3.8);if(STATE.power===1)STATE.lighting=false}applyPower(STATE.power);slideStep();
+  time+=dt;settle+=dt;const treeMode=STATE.mode==='TREE',focus=STATE.mode==='FOCUS',sp=CONFIG.interaction.rotationSpeed,ease=r=>1-Math.exp(-dt*r);
+  // rotazione: automatica, frecce, mano, trascinamento con inerzia
+  let vy=focus||CALM?0:(treeMode?.16:.07)*sp,vx=0;
+  vy+=manualRotateState.y*1.5*sp;vx+=manualRotateState.x*1.1*sp;
+  if(STATE.hand.seen&&STATE.mode==='SCATTER'){const dz=v=>Math.abs(v)<.09?0:(v-Math.sign(v)*.09);vy+=dz(STATE.hand.x-.5)*5*sp;vx+=dz(STATE.hand.y-.5)*3.5*sp}
+  if(drag||vx)STATE.aim=null;
+  STATE.rot.y+=(vy+STATE.vel.y)*dt;STATE.rot.x=clamp(STATE.rot.x+(vx+STATE.vel.x)*dt,treeMode?-.12:-1.3,treeMode?.55:1.4);
+  if(!drag)STATE.vel.x*=Math.exp(-dt*3),STATE.vel.y*=Math.exp(-dt*3);
+  if(treeMode&&!drag&&!manualRotateState.x)STATE.rot.x+=(.06-STATE.rot.x)*ease(1);
+  else if(STATE.aim!=null)STATE.rot.x+=(STATE.aim-STATE.rot.x)*ease(1.3);
+  mainGroup.rotation.set(STATE.rot.x,STATE.rot.y,0,'XYZ');
+  // inquadratura
+  const want=REC||document.body.classList.contains('ui-hidden')||innerWidth<=900||$('left-sidebar').classList.contains('panel-hidden')?0:300;STATE.pad=REC?0:STATE.pad+(want-STATE.pad)*(CALM?1:ease(7));
+  document.body.style.setProperty('--pad',STATE.pad.toFixed(1)+'px');
+  const W=VW(),H=VH(),asp=(W-STATE.pad)/H,tan=Math.tan(CONFIG.camera.fov*Math.PI/360),fit=Math.max(CONFIG.camera.z,(treeMode?12.2:19)/(tan*asp)+4);
+  camera.position.z+=(fit*STATE.zoom-camera.position.z)*ease(5);camera.aspect=W/H;camera.setViewOffset(W,H,-STATE.pad/2,treeMode?H*.016:0,W,H);
+  mainGroup.updateMatrixWorld();
+
+  spread+=((treeMode?0:1)-spread)*ease(1.7);const px=renderer.domElement.height/(2*tan);
+  core.scale.setScalar(Math.max(.001,1-spread*1.6));core.visible=spread<.62;trunk.scale.set(core.scale.x,1,core.scale.x);trunk.visible=core.visible;
+  const fl=CONFIG.bg.floor?1:0;floor.material.opacity=(1-spread)*fl;shade.material.opacity=.62*(1-spread)*(fl||.6);if(mirror){mirror.visible=spread<.85&&!!fl;mirror.material.uniforms.k.value=1-spread}
+  scene.backgroundIntensity=CONFIG.bg.light*(1-.5*spread)*(.4+.6*ss(.3,1,STATE.power));
+  $('title-container').classList.toggle('away',focus||treeMode&&STATE.zoom<.72);                       // da vicino la scritta lascia spazio all'albero
+  // la stella: in cima all'albero, poi al centro della galassia
+  star.position.y=(TREE.y+TREE.h+1.3)*(1-spread)+GAL_Y*spread;star.body.rotation.y=-STATE.rot.y+Math.sin(time*.5)*.32;star.body.rotation.x=-STATE.rot.x*spread;star.scale.setScalar(1+spread*.25);
+  starGlow.scale.setScalar(17+3*spread+.7*Math.sin(time*1.7));starGlow.material.rotation=Math.sin(time*.2)*.04;
+  // a movimento finito l'albero non va ricalcolato
+  if(!(treeMode&&settle>9)){
+    for(const k of kinds){const sh=1-spread*k.shrink;let i=0;const a=k.meshes[0].instanceMatrix.array;
+      for(const p of k.list){p.update(dt,treeMode,time);_m.compose(_p.fromArray(p.pos),_q,_s.setScalar(p.scale*sh));_m.toArray(a,i);i+=16}
+      for(const o of k.meshes){if(o!==k.meshes[0])o.instanceMatrix.array.set(a);o.instanceMatrix.needsUpdate=true}}
+    const a=lights.geometry.attributes.position;lights.list.forEach((p,i)=>{p.update(dt,treeMode,time);a.array.set(p.pos,i*3)});a.needsUpdate=true;
+    for(const p of props){p.update(dt,treeMode,time);p.obj.position.fromArray(p.pos);p.obj.quaternion.copy(_q);p.obj.scale.setScalar(1-spread*.35)}
+  }
+  // foto: quella scelta vola davanti alla camera, le altre restano in orbita
+  const inv=_m.copy(mainGroup.matrixWorld).invert().clone(),gq=mainGroup.quaternion.clone().invert();let front=0;
+  for(const p of particleSystem){
+    const k=ease(3.2);
+    if(p===STATE.focusTarget){
+      const size=6,cap=!!p.cap,d=Math.max(p.h*size/((cap?1.1:1.3)*tan),p.w*size/(1.62*tan*asp)),oy=cap?d*tan*.13:0;front=d;STATE.cap=.5-(oy-p.h*size/2)/(d*tan)/2;_v.set(0,oy,camera.position.z-d).applyMatrix4(inv);
+      p.pos[0]+=(_v.x-p.pos[0])*k;p.pos[1]+=(_v.y-p.pos[1])*k;p.pos[2]+=(_v.z-p.pos[2])*k;p.dyn.slerp(gq,k);p.now=(p.now||p.scale)+(size-(p.now||p.scale))*k;
+    }else{
+      const keep=p.ang;p.update(dt,treeMode,time);p.ang=keep;                 // le foto non ruotano su sé stesse: restano leggibili
+      if(treeMode)_q2.copy(p.q);else _q2.copy(gq).multiply(_q.setFromAxisAngle(UP,Math.sin(time*.3+p.ph)*.22));
+      p.dyn.slerp(_q2,k);const s=p.scale*(treeMode?1:p.big);p.now=(p.now||.01)+(s-(p.now||.01))*k;
+    }
+    p.obj.position.fromArray(p.pos);p.obj.quaternion.copy(p.dyn);p.obj.scale.setScalar(p.now);
+  }
+  if(focus&&!REC)document.body.style.setProperty('--cap',`calc(${(STATE.cap*100).toFixed(2)}% + 14px)`);
+  if(STATE.focusTarget){STATE.focusTarget.obj.getWorldPosition(_v);scrim.position.z=Math.max(_v.z-1.2,-40)}
+  scrim.material.opacity+=((focus?.6:0)-scrim.material.opacity)*ease(4);scrim.visible=scrim.material.opacity>.01;
+  for(const o of[lights,dust])if(o){const u=o.material.uniforms;u.t.value=time;u.px.value=px;u.mix_.value=spread}
+  if(snow){snowT+=CALM?0:dt*CONFIG.snow.speed*1.4;const u=snow.material.uniforms;u.t.value=snowT;u.px.value=px;u.size.value=CONFIG.snow.size;u.front.value=focus?front+1:0}
+  composer.passes[3].uniforms.t.value=time;
+  if(draw)composer.render(dt);
+}
+function resize(){const W=VW(),H=VH();renderer.setSize(W,H,!REC);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(W,H);
+  fitBackground()}
+
+/* ================= 8. Musica: il tuo MP3 oppure un carillon ================= */
+const bgmAudio=$('bgm');let hasMusic=false,playing=false,ctx,out,loopT,nextT,idx;
+// "Stille Nacht" (1818, pubblico dominio): [nota, durata in quarti]
+const TUNE=[[67,1.5],[69,.5],[67,1],[64,3],[67,1.5],[69,.5],[67,1],[64,3],[74,2],[74,1],[71,3],[72,2],[72,1],[67,3],[69,2],[69,1],[72,1.5],[71,.5],[69,1],[67,1.5],[69,.5],[67,1],[64,3],[69,2],[69,1],[72,1.5],[71,.5],[69,1],[67,1.5],[69,.5],[67,1],[64,3],[74,2],[74,1],[77,1.5],[74,.5],[71,1],[72,3],[76,3],[72,1],[67,1],[64,1],[67,1.5],[65,.5],[62,1],[60,6]];
+const CHORDS={C:[48,55,64],F:[53,60,65],G:[43,55,62]},BARS='CCCCGGCCFFCCFFCCGGCCCGCC';
+const SCORE=(()=>{const e=[];let b=0;for(const[n,d]of TUNE){e.push([b,n+12,.26]);b+=d}[...BARS].forEach((c,i)=>CHORDS[c].forEach((n,j)=>e.push([i*3+j,n+12,.1])));return e.sort((x,y)=>x[0]-y[0])})(),BEAT=.66,LEN=75;
+function bell(n,at,v,ctx,out){const f=440*2**((n-69)/12);[[1,1,2.6],[3,.18,1],[5.4,.08,.4]].forEach(([m,a,d])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v*a,at+.006);g.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(g).connect(out);o.start(at);o.stop(at+d)})}
+const echo=(ctx,to)=>{const out=ctx.createGain(),d=ctx.createDelay(1),f=ctx.createGain();d.delayTime.value=.31;f.gain.value=.28;out.connect(to);out.connect(d);d.connect(f);f.connect(d);f.connect(to);return out};
+function musicBox(on){
+  clearInterval(loopT);if(!on){ctx?.suspend();return}
+  if(!ctx){ctx=new AudioContext();out=echo(ctx,ctx.destination);idx=0;nextT=ctx.currentTime+.15}
+  out.gain.value=CONFIG.volume;ctx.resume();
+  loopT=setInterval(()=>{for(;;){const at=nextT+SCORE[idx][0]*BEAT;if(at>ctx.currentTime+.4)break;bell(SCORE[idx][1],Math.max(at,ctx.currentTime),SCORE[idx][2],ctx,out);if(++idx===SCORE.length){idx=0;nextT+=LEN*BEAT}}},100);
+}
+const updatePlayBtnUI=()=>{$('btn-play').setAttribute('aria-pressed',playing);$('music-note').textContent=hasMusic||t('Senza un tuo brano suona un carillon con "Stille Nacht".')};
+async function toggleMusicPlay(on=!playing){playing=on;try{if(hasMusic){musicBox(false);on?await bgmAudio.play():bgmAudio.pause()}else musicBox(on)}catch{playing=false;toast(t('Questo brano non si riesce a riprodurre qui.'))}updatePlayBtnUI();if(slide.on)slide.at=clock()+CONFIG.slide.sec}
+function replayMusic(){if(hasMusic)bgmAudio.currentTime=0;else if(ctx){ctx.close();ctx=null}toggleMusicPlay(true)}
+let musicBlob=null;const setMusic=m=>{musicBox(false);musicBlob=m.blob;bgmAudio.src=URL.createObjectURL(m.blob);hasMusic=m.name||t('Il tuo brano');bgmAudio.volume=CONFIG.volume;updatePlayBtnUI()};
+
+/* ================= 9. Webcam e gesti (MediaPipe Hands) ================= */
+const video=$('cam'),pv=$('webcam-canvas').getContext('2d');let hands=null,stream=null,busy=false,stable={g:'',n:0},done='';
+const camSay=k=>$('cam-status').textContent=t(k);
+async function initMediaPipe(){
+  const own=await fetch('hands/ready.json').then(r=>r.ok).catch(()=>false),base=own?'hands/':'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src=base+'hands.js';s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error('rete'));document.head.append(s)});
+  const h=new window.Hands({locateFile:f=>base+f});
+  h.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.55});h.onResults(r=>{renderWebcamPreview(r);processGestures(r)});await h.initialize();return h;
+}
+async function toggleCamera(){
+  if(stream){stopCamera();return}
+  if(!navigator.mediaDevices?.getUserMedia){toast(t('Qui la webcam non è disponibile. Puoi usare tastiera, mouse o tocco.'));return}
+  try{sessionStorage.setItem('cam',Date.now())}catch{}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}})}
+  catch(e){toast(t(e.name==='NotFoundError'?'Non trovo nessuna webcam.':"La webcam non è disponibile o non è stata autorizzata. Puoi usare tastiera, mouse o tocco."));return}
+  $('webcam-wrapper').hidden=false;$('btn-cam').setAttribute('aria-pressed',true);camSay('Carico il riconoscimento della mano (16 MB la prima volta)');
+  video.srcObject=stream;try{await video.play();hands??=await initMediaPipe()}catch(e){console.warn(e);if(stream){stopCamera();toast(t('Il riconoscimento della mano non si è caricato. Controlla la connessione e riprova.'))}return}
+  if(!stream)return;camSay('Mostra la mano alla webcam');predictWebcam();
+}
+function stopCamera(){stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;STATE.hand.seen=false;$('webcam-wrapper').hidden=true;$('btn-cam').setAttribute('aria-pressed',false)}
+async function predictWebcam(){if(!stream)return;if(!busy&&video.readyState>=2&&!document.hidden){busy=true;try{await hands.send({image:video})}catch(e){console.warn(e)}busy=false}requestAnimationFrame(predictWebcam)}
+const BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+function renderWebcamPreview(r){
+  const W=320,H=240;pv.save();pv.translate(W,0);pv.scale(-1,1);pv.drawImage(r.image,0,0,W,H);const l=r.multiHandLandmarks?.[0];
+  if(l){pv.strokeStyle='#f3d489';pv.lineWidth=3;for(const b of BONES){pv.beginPath();b.forEach(i=>pv.lineTo(l[i].x*W,l[i].y*H));pv.stroke()}pv.fillStyle='#e2343f';for(const p of l){pv.beginPath();pv.arc(p.x*W,p.y*H,4,0,7);pv.fill()}}pv.restore();
+}
+// Un dito è chiuso quando la punta è più vicina al polso della sua nocca centrale
+function readGesture(l,asp=4/3){
+  const d=(a,b)=>Math.hypot((l[a].x-l[b].x)*asp,l[a].y-l[b].y),size=d(0,9)||1,open=[8,12,16,20].filter(t=>d(t,0)>d(t-2,0)*1.08).length;
+  if(d(4,8)<size*.33&&open>=1&&d(8,0)>size*1.02)return'PINCH';
+  if(open===0)return'FIST';if(open===4&&d(4,8)>size*.5)return'OPEN';return'';
+}
+let two=null,trail=[],swiped=0;
+function processGestures(r){
+  const all=r.multiHandLandmarks||[],l=all[0],now=performance.now();
+  if(all.length>1){                                                            // due mani: come allargare una foto con le dita
+    const d=Math.hypot((all[0][9].x-all[1][9].x)*4/3,all[0][9].y-all[1][9].y);STATE.hand.seen=false;stable={g:'',n:0};
+    if(!two)two={d,z:STATE.zoom,n:0};else if(++two.n>3){const z=clamp(two.z*two.d/Math.max(.08,d),.45,1.7);STATE.zoom+=(z-STATE.zoom)*.35;camSay('Due mani: avvicina e allontana')}return}
+  two=null;if(!l){trail=[];STATE.hand.seen=false;stable={g:'',n:0};done='';camSay('Mostra la mano alla webcam');return}
+  const g=readGesture(l,(video.videoWidth/video.videoHeight)||4/3),h=STATE.hand,x=1-l[9].x,y=l[9].y;h.x+=(x-h.x)*.4;h.y+=(y-h.y)*.4;h.seen=g==='OPEN';
+  stable=g===stable.g?{g,n:stable.n+1}:{g,n:1};if(!g||stable.n<4)return;
+  camSay({FIST:'Pugno: albero',OPEN:'Mano aperta: nebulosa',PINCH:'OK: foto in primo piano'}[g]);
+  if(g==='OPEN'&&STATE.mode==='FOCUS'){                                         // davanti a una foto: spostarsi di lato sfoglia, stare fermi esce
+    camSay('Sposta la mano di lato per sfogliare');trail.push({x,t:now});while(now-trail[0].t>1000)trail.shift();
+    const recent=trail.find(q=>now-q.t<380),dx=x-recent.x;
+    if(Math.abs(dx)>.17&&now-swiped>800){swiped=now;trail=[];stopSlide();browse(dx<0?1:-1)}
+    else if(trail[0]&&now-trail[0].t>850&&now-swiped>1300&&Math.max(...trail.map(q=>q.x))-Math.min(...trail.map(q=>q.x))<.06){trail=[];done=g;stopSlide();setMode('SCATTER')}
+    return}
+  trail=[];if(done===g)return;done=g;stopSlide();                                                   // un gesto tenuto fermo agisce una volta sola
+  if(g==='FIST')setMode('TREE');else if(g==='OPEN')setMode('SCATTER');else grab();
+}
+
+/* ================= 10. Comandi ================= */
+/* ---- presentazione automatica: cambia foto a tempo di musica ---- */
+const slide={on:false,at:0,i:0,rest:false};let wake=null,idleT;
+const clock=()=>playing&&!hasMusic&&ctx?ctx.currentTime:performance.now()/1000;
+function slideNext(){
+  const l=particleSystem,bar=3*BEAT,sec=CONFIG.slide.sec;let now=clock(),d=sec;
+  if(playing&&!hasMusic&&ctx){const k=Math.max(2,Math.round(sec/bar)),next=Math.ceil((now-nextT)/bar+.25)*bar+nextT;d=next-now+(k-1)*bar}
+  slide.at=now+d;
+  if(!slide.rest&&slide.i&&(slide.i%6===0||slide.i%l.length===0)){slide.rest=true;setMode(slide.i%l.length===0?'TREE':'SCATTER');return}   // ogni tanto si torna alla scena intera
+  slide.rest=false;triggerPhotoGrab(l[slide.i++%l.length]);
+}
+function slideStep(){if(slide.on&&!REC&&clock()>=slide.at)slideNext()}
+function startSlide(){if(slide.on||!particleSystem.length)return;slide.on=true;slide.rest=false;const i=particleSystem.indexOf(STATE.focusTarget);slide.i=i<0?0:i+1;slideNext();slideUI();panel(false);navigator.wakeLock?.request('screen').then(w=>{wake=w;if(!slide.on)w.release()}).catch(()=>{});wakeUI()}
+function stopSlide(){if(!slide.on)return;slide.on=false;wake?.release();wake=null;slideUI();wakeUI()}
+const toggleSlide=()=>slide.on?stopSlide():startSlide();
+function slideUI(){$('slide').setAttribute('aria-pressed',slide.on);$('slide-i').setAttribute('d',slide.on?'M8 5v14M16 5v14':'M8 5l11 7-11 7z')}
+function wakeUI(){document.body.classList.remove('idle');clearTimeout(idleT);if(slide.on)idleT=setTimeout(()=>document.body.classList.add('idle'),2600)}
+/* ---- accensione e dedica ---- */
+let dedT;
+function showDedica(auto){const g=CONFIG.gift,e=$('dedica');if(!g.msg.trim())return false;e.textContent=g.msg.trim();cjk('dedica',g.msg);if(g.from.trim()){const b=document.createElement('b');b.textContent=g.from.trim();e.append(b)}e.classList.add('on');clearTimeout(dedT);if(auto)dedT=setTimeout(hideDedica,5000+g.msg.length*70);return true}
+function hideDedica(){clearTimeout(dedT);if(!$('dedica').classList.contains('on'))return;$('dedica').classList.remove('on');if(GIFT&&!slide.done&&GIFT.photos.length){slide.done=true;setTimeout(startSlide,1200)}}
+function goDark(){stopSlide();setMode('TREE');STATE.power=0;STATE.lighting=false;STATE.zoom=1;document.body.classList.add('dark');hideDedica();const to=CONFIG.gift.to.trim();$('gate-to').textContent=to?t('Per {x}',{x:to}):'';cjk('gate-to',to);$('gate-to').hidden=!to;$('gate').hidden=$('gate-langs').hidden=false;$('gate').classList.remove('gone')}
+function lightUp(){
+  if(STATE.power>0||STATE.lighting)return;$('gate').classList.add('gone');setTimeout(()=>$('gate').hidden=$('gate-langs').hidden=true,900);
+  if(CONFIG.open.music&&!playing)toggleMusicPlay(true);if(CALM)STATE.power=1;else STATE.lighting=true;
+  setTimeout(()=>document.body.classList.remove('dark'),CALM?0:3000);
+  setTimeout(()=>{if(STATE.power>0&&!showDedica(true)&&GIFT?.photos.length){slide.done=true;setTimeout(()=>STATE.mode==='TREE'&&startSlide(),2500)}},CALM?300:4600);
+}
+const giftUI=()=>{$('btn-msg').hidden=!CONFIG.gift.msg.trim()};
+/* ---- file: app, Claude, telefono o computer, ognuno a suo modo ---- */
+const native=window.Nativo?{begin:(n,m)=>window.Nativo.begin(n,m),chunk:c=>window.Nativo.chunk(c),end:()=>window.Nativo.end()}:window.webkit?.messageHandlers?.nativo?{begin:(name,mime)=>window.webkit.messageHandlers.nativo.postMessage({op:'begin',name,mime}),chunk:data=>window.webkit.messageHandlers.nativo.postMessage({op:'chunk',data}),end:()=>window.webkit.messageHandlers.nativo.postMessage({op:'end'})}:null;
+const dataURL=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
+const fromDataURL=u=>{const i=u.indexOf(','),b=atob(u.slice(i+1)),a=new Uint8Array(b.length);for(let k=0;k<b.length;k++)a[k]=b.charCodeAt(k);return new Blob([a],{type:u.slice(5,u.indexOf(';'))})};
+async function saveFile(blob,name){
+  if(native){native.begin(name,blob.type);const S=3*262144;for(let i=0;i<blob.size;i+=S){const u=await dataURL(blob.slice(i,i+S));native.chunk(u.slice(u.indexOf(',')+1))}native.end();return t('Scegli dove salvarlo o a chi mandarlo.')}
+  if(window.claude?.use){const d=await downloads;if(!d)throw new Error(t('Qui non si possono salvare file. Apri la pagina da un browser sul computer.'));
+    try{await d.save({filename:name,data:blob})}catch(e){throw new Error(t(e.code==='declined'?'Salvataggio annullato.':e.code==='host_unavailable'?"Questa app non può salvare file. Apri la pagina da un browser sul computer.":'Non sono riuscito a salvarlo. Riprova fra un momento.'))}return t('Salvato.')}
+  const file=new File([blob],name,{type:blob.type});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file]});return t('Fatto.')}catch(e){if(e.name==='AbortError')return''}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return t('Lo trovi nella cartella dei download.');
+}
+let ready=null;
+function showResult(blob,name,title,note){ready={blob,name};$('r-link').hidden=$('r-pair').hidden=true;$('r-save').hidden=false;$('r-save').textContent=t('Salva o condividi');$('rt').textContent=title;$('r-note').textContent=note+' '+t('Pesa {n} MB.',{n:(blob.size/1048576).toLocaleString(I18N.locale(),{maximumFractionDigits:1})});const v=$('out-video');v.hidden=!blob.type.startsWith('video');if(!v.hidden)v.src=URL.createObjectURL(blob);$('gift-dialog').close();$('result').showModal()}
+const slug=t=>(t||'').normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/ +/g,'-').toLowerCase();
+// prepara un unico blocco: intestazione, poi foto, musica e sfondo; lo cifra e lo carica a pezzi da 3 MB
+// elenco di quello che c'è nel regalo, nella lingua scelta
+const contents=(n,music,heavy)=>[t('Contiene {x}.',{x:new Intl.ListFormat(I18N.locale(),{type:'conjunction'}).format([...(n?[t('{n} foto',{n})]:[t("l'albero"),...(CONFIG.gift.msg.trim()?[t('la dedica')]:[])]),t(music?'la tua musica':'il carillon')])}),...(heavy?[t('Il tuo brano è troppo pesante, quindi suonerà il carillon.')]:[])];
+async function makeLink(){
+  const b=$('l-make'),say=(k,v)=>b.textContent=t(k,v),LIMIT=22e6;b.disabled=true;say('Preparo le foto');
+  try{
+    await loaded;while(adding)await new Promise(r=>setTimeout(r,200));
+    const mine=particleSystem.filter(p=>p.id),files=[];let at=0;const add=f=>{const e={at,len:f.size,type:f.type};files.push(f);at+=f.size;return e};
+    const big=mine.length>60?900:mine.length>30?1100:1400,photos=[];for(const p of mine){const t=await toCanvas(p.blob,big),j=await toBlob(t.image,.8);t.dispose();photos.push({cap:p.cap||'',file:add(j)})}
+    const heavy=musicBlob&&musicBlob.size>9e6,music=musicBlob&&!heavy?{name:String(hasMusic),file:add(musicBlob)}:null,bg=CONFIG.bg.name==='foto'&&bgPhoto?add(bgPhoto.blob):null,{camera:_,...config}=CONFIG;
+    if(at>LIMIT)throw Object.assign(new Error(t('Ci sono troppe foto per un link solo. Togline qualcuna e riprova.')),{show:1});
+    const head=new TextEncoder().encode(JSON.stringify({config,photos,music,bg})),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,head.length);
+    const raw=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+    const sec=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await new Blob([len,head,...files]).arrayBuffer())),all=new Blob([iv,sec]),S=3e6,n=Math.ceil(all.size/S);
+    const id=new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+b64(crypto.getRandomValues(new Uint8Array(15)));
+    for(let i=0;i<n;i++){say('Carico il regalo: {n}%',{n:Math.round(i/n*100)});
+      await again(async()=>{const q=await fetch(`${API}/api/regalo/${id}/${i}`,{method:'PUT',headers:{'content-type':'application/octet-stream'},body:all.slice(i*S,(i+1)*S)});if(q.ok||q.status===409)return;throw Object.assign(new Error(q.status===429?t('Troppi regali in poco tempo. Aspetta un minuto e riprova.'):'rete'),{final:q.status===429,show:q.status===429})})}
+    const url=`${API?SITE:location.origin}/${I18N.lang==='it'?'':I18N.lang+'.html'}#r=${id}.${n}.${b64(raw)}`,to=CONFIG.gift.to.trim();
+    showLink(url,[...contents(photos.length,music,heavy),t('Chi ha questo link può vedere il regalo, quindi mandalo solo a chi vuoi.')].join(I18N.lang==='zh'?'':' '),to);
+  }catch(e){console.warn(e);toast(e.show?e.message:'Non sono riuscito a creare il link. Controlla la connessione e riprova.',8000)}
+  b.disabled=false;say('Crea il link');
+}
+function showLink(url,note,to){
+  ready={url,text:to?t("{x}, c'è un albero di Natale per te:",{x:to}):t("C'è un albero di Natale per te:")};$('rt').textContent=t('Il link è pronto');$('r-note').textContent=note;$('out-video').hidden=true;$('r-link').hidden=$('r-pair').hidden=false;$('r-link').value=url;$('r-open').href=url;$('r-save').textContent=t('Condividi');
+  $('r-save').hidden=!(navigator.share||window.Nativo?.condividi||window.webkit?.messageHandlers?.nativo);$('gift-dialog').close();$('result').showModal()}
+async function copyLink(){const f=$('r-link');try{await navigator.clipboard.writeText(f.value)}catch{f.focus();f.select();if(!document.execCommand('copy')){$('r-note').textContent=t('Tieni premuto sul link per copiarlo.');return}}$('r-copy').textContent=t('Copiato');setTimeout(()=>$('r-copy').textContent=t('Copia il link'),2500)}
+async function shareLink(){if(window.Nativo?.condividi)window.Nativo.condividi(ready.text+' '+ready.url);else if(native)window.webkit.messageHandlers.nativo.postMessage({op:'text',data:ready.text+' '+ready.url});else try{await navigator.share({text:ready.text,url:ready.url})}catch(e){if(e.name!=='AbortError')await copyLink()}return''}
+async function makeGift(){
+  const b=$('g-make');b.disabled=true;b.textContent=t('Preparo il file');
+  try{
+    await loaded;while(adding)await new Promise(r=>setTimeout(r,200));
+    const photos=[];for(const p of particleSystem.filter(p=>p.id)){const t=await toCanvas(p.blob,1280),j=await toBlob(t.image,.82);t.dispose();photos.push({src:await dataURL(j),cap:p.cap||''})}
+    const heavy=musicBlob&&musicBlob.size>15e6,music=musicBlob&&!heavy?{src:await dataURL(musicBlob),name:String(hasMusic)}:null,{camera:_,...config}=CONFIG;
+    const json=JSON.stringify({config,photos,music,bg:CONFIG.bg.name==='foto'&&bgPhoto?await dataURL(bgPhoto.blob):null}).replace(/</g,'\\u003c'),web=t=>t.replaceAll('"./vendor/npm/','"'+CDN).replaceAll('./vendor/fonts.css',FONTS.replaceAll('&','&amp;'));
+    const html='<!DOCTYPE html>\n<html lang="it"><head><meta charset="utf-8">'+web(TEMPLATE.head)+'</head>\n<body class="gift dark">\n<script type="application/json" id="gift-data">'+json+'<'+'/script>\n'+web(TEMPLATE.body)+'\n</body></html>';
+    const to=slug(CONFIG.gift.to);
+    showResult(new Blob([html],{type:'text/html'}),`${t('albero-di-natale')}${to?t('-per-')+to:''}.html`,t('Il file è pronto'),[...contents(photos.length,music,heavy),t('Si apre da un computer; per i telefoni usa il link.')].join(I18N.lang==='zh'?'':' '));
+  }catch(e){console.warn(e);toast(t('Non sono riuscito a creare il regalo. Riprova.'))}b.disabled=false;b.textContent=t('Scarica il file');
+}
+/* ---- video: la scena viene disegnata fotogramma per fotogramma, quindi è fluida anche su dispositivi lenti ---- */
+const FPS=30;
+// quanto dura ogni parte: accensione, nebulosa, foto, finale. Il tempo per le foto si riempie sempre tutto
+function videoPlan(){let D=CONFIG.video.dur;const a=clamp(D*.24,4.6,8),z=clamp(D*.17,3.8,6),neb=2.2;D=Math.min(D,Math.round(a+neb+z+particleSystem.length*8));const room=D-a-neb-z,all=particleSystem.length,n=Math.max(1,Math.min(all,Math.floor(room/CONFIG.video.sec+.15)));return{D,a,neb,z,n,each:room/n,all}}
+function videoNote(){const p=videoPlan();$('v-note').textContent=[t('Durerà {d} secondi con una foto.|Durerà {d} secondi con {n} foto.',{d:p.D,n:p.n}),p.n<p.all?t('Le tue foto sono {n}: per farcene stare di più allunga il video o riduci il tempo per foto.',{n:p.all}):'',t('Per crearlo ci vuole qualche minuto: tieni aperta la pagina.')].filter(Boolean).join(I18N.lang==='zh'?'':' ')}
+const breathe=(()=>{const c=new MessageChannel(),q=[];c.port1.onmessage=()=>q.shift()?.();return()=>new Promise(ok=>{q.push(ok);c.port2.postMessage(0)})})();
+async function videoAudio(DUR){
+  if(!('AudioEncoder'in window))return null;const rate=48000,base={sampleRate:rate,numberOfChannels:2,bitrate:160000};let codec=null;
+  for(const c of['mp4a.40.2','opus'])if((await AudioEncoder.isConfigSupported({codec:c,...base}).catch(()=>null))?.supported){codec=c;break}if(!codec)return null;
+  const o=new OfflineAudioContext(2,rate*DUR,rate),g=o.createGain();g.connect(o.destination);g.gain.setValueAtTime(.9,0);g.gain.setValueAtTime(.9,DUR-2);g.gain.linearRampToValueAtTime(0,DUR-.05);
+  if(musicBlob){const s=o.createBufferSource();s.buffer=await o.decodeAudioData(await musicBlob.arrayBuffer());s.loop=true;s.connect(g);s.start()}else{const e=echo(o,g);for(const[b,n,v]of SCORE)if(b*BEAT+.4<DUR)bell(n,b*BEAT+.4,v,o,e)}
+  return{codec,rate,base,buf:await o.startRendering()};
+}
+function videoText(c,W,H,T){
+  const tx=CONFIG.text,f=FONT_STYLES[tx.font]||FONT_STYLES[0],{plan:{a,z,D}}=REC,fin=T>D-z,on=fin?ss(D-z+1.2,D-z+2.2,T):ss(a*.52,a*.52+1,T)*(1-ss(a-.6,a,T));c.textAlign='center';
+  if(on>0){c.save();c.globalAlpha=on;let z=W*.17*Math.min(1.25,tx.size);c.font=`${f[3]||'normal'} ${f[2]} ${z}px ${f[1]}`;const w=c.measureText(tx.l1).width;if(w>W*.86){z*=W*.86/w;c.font=`${f[3]||'normal'} ${f[2]} ${z}px ${f[1]}`}
+    const y=H*.125,g=c.createLinearGradient(0,y-z*.75,0,y+z*.2);g.addColorStop(0,'#fff6df');g.addColorStop(.55,tx.color);g.addColorStop(1,'#b8803a');c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=W*.02;c.fillStyle=g;c.fillText(tx.l1,W/2,y);
+    c.fillStyle=tx.color;const end=fin&&CONFIG.gift.msg.trim(),low=end&&end.length<90?end:tx.l2;c.font=serif(low,W*.047);wrapText(c,low,W/2,y+z*.35+W*.05,W*.84,W*.056);c.restore()}
+  const p=STATE.focusTarget;if(p?.cap){c.save();c.globalAlpha=ss(.5,1.1,T-REC.since)*(1-ss(REC.plan.each-.25,REC.plan.each,T-REC.since));c.fillStyle='#f6eedb';c.shadowColor='#000';c.shadowBlur=W*.015;c.font=serif(p.cap,W*.056);wrapText(c,p.cap,W/2,H*STATE.cap+W*.085,W*.86,W*.064);c.restore()}
+}
+const cjk=(id,x)=>$(id).toggleAttribute('data-cjk',CJK.test(x));
+const CJK=/[\u3000-\u9fff\uff00-\uffef]/,serif=(x,px)=>`${CJK.test(x)?'normal':'italic'} 500 ${px}px "Cormorant Garamond","ZCOOL XiaoWei","Songti SC","Noto Serif SC",Georgia,serif`;
+function wrapText(c,tx,x,y,max,lh){let line='';for(const w of tx.match(/[\u3000-\u9fff\uff00-\uffef]|[^\s\u3000-\u9fff\uff00-\uffef]+|\s+/g)||[]){if(line.trim()&&c.measureText(line+w).width>max&&w.trim()&&!/[，。！？、；：）》」]/.test(w)){c.fillText(line.trim(),x,y);y+=lh;line=w}else line+=w}c.fillText(line.trim(),x,y)}
+async function makeVideo(){
+  if(!('VideoEncoder'in window)){toast(t('Questo browser non sa creare video. Prova con Chrome, Edge o Safari aggiornati.'));return}
+  $('gift-dialog').close();stopSlide();hideDedica();const wasPlaying=playing;if(playing)toggleMusicPlay(false);
+  const before={mode:STATE.mode,rot:{...STATE.rot},zoom:STATE.zoom,ratio:renderer.getPixelRatio()};let cancel=false,enc=null,aenc=null;
+  $('rec').hidden=false;$('rec-text').textContent=t('Preparo il video');$('rec-bar').value=0;$('rec-stop').onclick=()=>cancel=true;let lock=null;navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{});
+  try{
+    const plan=videoPlan(),DUR=plan.D,{Muxer,ArrayBufferTarget}=await import('mp4-muxer');let[W,H]=SMALL?[720,1280]:[1080,1920],cfg=null;
+    for(const[w,h]of[[W,H],[720,1280]]){for(const codec of['avc1.640028','avc1.4d0028','avc1.42e028','avc1.42e01f']){const c={codec,width:w,height:h,bitrate:(w>1000?8e6:4.5e6)*(plan.D>40?.75:1),framerate:FPS};if((await VideoEncoder.isConfigSupported(c).catch(()=>null))?.supported){cfg=c;break}}if(cfg){[W,H]=[w,h];break}}
+    if(!cfg)throw Object.assign(new Error(t('Questo dispositivo non sa creare video MP4.')),{show:1});
+    const audio=await videoAudio(plan.D).catch(e=>(console.warn(e),null)),target=new ArrayBufferTarget(),mux=new Muxer({target,fastStart:'in-memory',video:{codec:'avc',width:W,height:H,frameRate:FPS},...(audio?{audio:{codec:audio.codec==='opus'?'opus':'aac',sampleRate:audio.rate,numberOfChannels:2}}:{})});
+    let err=null;const bad=e=>err=e;enc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:bad});enc.configure(cfg);
+    if(audio){aenc=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:bad});aenc.configure({codec:audio.codec,...audio.base});const N=4800,L=audio.buf.getChannelData(0),R=audio.buf.getChannelData(1);
+      for(let i=0;i<L.length;i+=N){const n=Math.min(N,L.length-i),d=new Float32Array(n*2);d.set(L.subarray(i,i+n),0);d.set(R.subarray(i,i+n),n);const a=new AudioData({format:'f32-planar',sampleRate:audio.rate,numberOfFrames:n,numberOfChannels:2,timestamp:i/audio.rate*1e6,data:d});aenc.encode(a);a.close()}await aenc.flush()}
+    await Promise.all([document.fonts.load('40px '+(FONT_STYLES[CONFIG.text.font]||FONT_STYLES[0])[1],CONFIG.text.l1),document.fonts.load('500 40px "ZCOOL XiaoWei"',CONFIG.text.l2+CONFIG.gift.msg+particleSystem.map(p=>p.cap||'').join('')),document.fonts.load('italic 500 40px "Cormorant Garamond"')]).catch(()=>{});
+    const view=$('rec-view');view.width=W;view.height=H;const c=view.getContext('2d');REC={w:W,h:H,since:0,plan};renderer.setPixelRatio(1);resize();
+    setMode('TREE');STATE.zoom=1;STATE.rot.y=before.rot.y;STATE.vel.x=STATE.vel.y=0;STATE.power=0;STATE.lighting=false;for(let i=0;i<140;i++)step(.05,false);camera.position.z*=1.16;
+    // regia: buio, accensione, nebulosa, tre foto, ritorno all'albero
+    const L=particleSystem,pick=Array.from({length:plan.n},(_,i)=>L[Math.floor(i*L.length/plan.n)]),p0=plan.a+plan.neb,cues=[[.7,()=>STATE.lighting=true],[plan.a,()=>setMode('SCATTER')],...pick.map((p,i)=>[p0+i*plan.each,()=>{REC.since=p0+i*plan.each;triggerPhotoGrab(p)}]),[DUR-plan.z,()=>setMode('TREE')]];
+    for(let f=0;f<DUR*FPS;f++){
+      if(cancel)throw new Error('');if(err)throw err;const T=f/FPS;while(cues[0]&&T>=cues[0][0])cues.shift()[1]();
+      step(1/FPS);c.drawImage(renderer.domElement,0,0,W,H);videoText(c,W,H,T);
+      const k=Math.max(1-ss(0,.6,T),ss(DUR-.7,DUR-.05,T));if(k>0){c.fillStyle=`rgba(2,6,4,${k})`;c.fillRect(0,0,W,H)}
+      const v=new VideoFrame(view,{timestamp:Math.round(f*1e6/FPS),duration:Math.round(1e6/FPS)});enc.encode(v,{keyFrame:f%60===0});v.close();
+      if(f%6===0){$('rec-bar').value=f/(DUR*FPS);$('rec-text').textContent=t('Creo il video: {n}%',{n:Math.round(f/(DUR*FPS)*100)})}
+      do await breathe();while(enc.encodeQueueSize>3&&!err&&!cancel);
+    }
+    await enc.flush();if(err)throw err;mux.finalize();
+    showResult(new Blob([target.buffer],{type:'video/mp4'}),t('albero-di-natale')+'.mp4',t('Il video è pronto'),audio?(audio.codec==='opus'?t("Se in qualche app non si sente l'audio, aggiungi lì la musica."):t('Dura {n} secondi, in verticale e con la musica.',{n:DUR})):t('Dura {n} secondi, senza audio: questo dispositivo non sa registrarlo. Puoi aggiungere la musica da Instagram o WhatsApp.',{n:DUR}));
+  }catch(e){if(e.message){console.warn(e);toast(e.show?e.message:t('Non sono riuscito a creare il video. Riprova con meno foto o da un altro dispositivo.'))}}
+  for(const e of[enc,aenc])try{if(e?.state!=='closed')e?.close()}catch{}
+  REC=null;lock?.release();$('rec').hidden=true;STATE.power=1;STATE.lighting=false;Object.assign(STATE.rot,before.rot);STATE.zoom=before.zoom;renderer.setPixelRatio(before.ratio);resize();setMode('TREE');if(wasPlaying)toggleMusicPlay(true);
+}
+// tasto Indietro di Android: chiude quello che è aperto
+window.onBack=()=>{const d=document.querySelector('dialog[open]');if(!$('rec').hidden){$('rec-stop').click();return true}if(d){d.close();return true}if($('dedica').classList.contains('on')){hideDedica();return true}if(!$('left-sidebar').classList.contains('panel-hidden')){panel(false);return true}if(slide.on||STATE.mode!=='TREE'){stopSlide();setMode('TREE');return true}return false};
+
+let toastT;function toast(m,ms=5000){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,ms)}
+function applyTextConfig(){const c=CONFIG.text,f=FONT_STYLES[c.font]||FONT_STYLES[0],e=$('title-container');$('line1').textContent=c.l1;$('line2').textContent=c.l2;cjk('line2',c.l2);Object.assign(e.style,{fontFamily:f[1],fontWeight:f[2],fontStyle:f[3]||'normal'});for(const[k,v]of[['--c',c.color],['--fs',c.size],['--tx',c.x],['--ty',c.y]])e.style.setProperty(k,v)}
+function toggleUI(){const h=document.body.classList.toggle('ui-hidden');$('show-ui').hidden=!h}
+const panel=open=>{if(open)bgUI();$('left-sidebar').classList.toggle('panel-hidden',!open);$('open-panel').hidden=open};
+let drag=null;const ptr=new Map();
+function initDraggableTitle(){
+  const e=$('title-container');let s=null;
+  e.addEventListener('pointerdown',ev=>{s={x:ev.clientX,y:ev.clientY,tx:CONFIG.text.x,ty:CONFIG.text.y};e.setPointerCapture(ev.pointerId)});
+  e.addEventListener('pointermove',ev=>{if(!s)return;CONFIG.text.x=clamp(s.tx+(ev.clientX-s.x)/(innerWidth-STATE.pad),.08,.92);CONFIG.text.y=clamp(s.ty+(ev.clientY-s.y)/innerHeight,.05,.92);applyTextConfig()});
+  for(const t of['pointerup','pointercancel'])e.addEventListener(t,()=>{if(s){s=null;save()}});
+}
+const relabel=[];
+function setupEvents(){
+  addEventListener('resize',resize);
+  // cursori: id, dove salvare, come mostrare, cosa rifare
+  const it=n=>n.toLocaleString(I18N.locale(),{maximumFractionDigits:2}),x=v=>'× '+it(v),pc=v=>Math.round(v*100)+'%';let heavy;const later=f=>()=>{clearTimeout(heavy);heavy=setTimeout(f,120)};
+  for(const[id,o,k,show,after]of[['ts',CONFIG.text,'size',pc,applyTextConfig],['vol',CONFIG,'volume',pc,()=>{bgmAudio.volume=CONFIG.volume;if(out)out.gain.value=CONFIG.volume}],['count',CONFIG.particles,'count',it,later(createParticles)],['dust',CONFIG.particles,'dust',it,later(createDust)],['snow',CONFIG.snow,'count',it,later(createSnow)],['ssize',CONFIG.snow,'size',x],['sspeed',CONFIG.snow,'speed',x],['rot',CONFIG.interaction,'rotationSpeed',x],['sec',CONFIG.slide,'sec',v=>t('{n} s',{n:it(v)})],['vdur',CONFIG.video,'dur',v=>t('{n} s',{n:it(v)}),videoNote],['vsec',CONFIG.video,'sec',v=>t('{n} s',{n:it(v)}),videoNote],['bglight',CONFIG.bg,'light',pc],['bgblur',CONFIG.bg,'blur',it,later(setBackground)]]){
+    const e=$(id),w=()=>$(id+'-o').textContent=show(o[k]);e.value=o[k];w();relabel.push(()=>{e.value=o[k];w()});e.addEventListener('input',()=>{o[k]=+e.value;w();after?.();save()});e.addEventListener('pointerup',()=>e.blur())}
+  const fonts=()=>{$('tf').innerHTML=FONT_STYLES.map((f,i)=>`<option value="${i}">${t(f[0])}</option>`).join('');$('tf').value=CONFIG.text.font};fonts();relabel.push(fonts);
+  for(const[id,k,num]of[['t1','l1'],['t2','l2'],['tf','font',1],['tc','color']]){const e=$(id);e.value=CONFIG.text[k];e.addEventListener('input',()=>{CONFIG.text[k]=num?+e.value:e.value;applyTextConfig();save()})}
+  document.addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()});
+  $('dock').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.mode;if(m){stopSlide();requestMode(m)}});
+  $('open-panel').onclick=()=>panel(true);$('close-panel').onclick=()=>panel(false);
+  $('btn-play').onclick=()=>toggleMusicPlay();$('btn-replay').onclick=replayMusic;$('btn-cam').onclick=toggleCamera;$('btn-hide').onclick=$('show-ui').onclick=toggleUI;
+  $('btn-full').hidden=!document.fullscreenEnabled;$('btn-full').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast(t('Qui lo schermo intero non è consentito.')));
+  // croce direzionale
+  const arrow={up:'M12 19V5M6 11l6-6 6 6',left:'M19 12H5M11 6l-6 6 6 6',right:'M5 12h14M13 6l6 6-6 6',down:'M12 5v14M6 13l6 6 6-6',reset:'M5 12a7 7 0 1 0 2-5M5 4v4h4'},name={up:'Ruota in su',left:'Ruota a sinistra',right:'Ruota a destra',down:'Ruota in giù',reset:'Rimetti dritto'};
+  const pad=()=>{$('pad').innerHTML=['','up','','left','reset','right','','down',''].map(d=>d?`<button class="elegant-btn dir-btn" data-d="${d}" aria-label="${t(name[d])}" title="${t(name[d])}"><svg viewBox="0 0 24 24"><path d="${arrow[d]}"/></svg></button>`:'<span></span>').join('')};pad();relabel.push(pad);
+  $('pad').addEventListener('pointerdown',e=>{const d=e.target.closest('button')?.dataset.d;if(d&&d!=='reset')startRotate(d)});
+  $('pad').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset.d;if(d==='reset')resetRotation();else if(d&&!e.detail){startRotate(d);setTimeout(stopRotate,250)}});
+  for(const t of['pointerup','pointercancel','blur'])addEventListener(t,stopRotate);
+  // tastiera
+  const dir={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+  addEventListener('keydown',e=>{
+    if(!$('gate').hidden){if(e.target.closest?.('#gate-langs'))return;if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key!=='Tab'){e.preventDefault();lightUp()}return}
+    if(e.target.closest?.('input,select,textarea,dialog')||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+    if(k==='p'&&!e.repeat){toggleSlide();return}if(k!=='h'&&!['Shift','Tab'].includes(e.key))stopSlide();
+    if(STATE.mode==='FOCUS'&&/^Arrow(Left|Right)$/.test(e.key)){browse(e.key==='ArrowLeft'?-1:1);e.preventDefault();return}
+    if(dir[e.key]){startRotate(dir[e.key]);e.preventDefault()}
+    if(e.repeat)return;
+    if(k==='h')toggleUI();else if(k==='z')setMode('SCATTER');else if(k==='x')grab();else if(e.code==='Space'&&!e.target.closest?.('button')){setMode('TREE');e.preventDefault()}else if(k==='escape'&&STATE.mode==='FOCUS')setMode('SCATTER');
+  });
+  addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown')manualRotateState.x=0;if(e.key==='ArrowLeft'||e.key==='ArrowRight')manualRotateState.y=0});
+  // mouse e tocco sulla scena
+  const c=$('canvas-container'),ray=new THREE.Raycaster();let pinch=0;
+  let drag0=0;c.addEventListener('pointerdown',e=>{stopSlide();drag0=ptr.size?0:e.clientX;ptr.set(e.pointerId,e);c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp};STATE.vel.x=STATE.vel.y=0;document.activeElement?.blur?.();pinch=0});
+  c.addEventListener('pointermove',e=>{
+    if(!drag||!ptr.has(e.pointerId))return;ptr.set(e.pointerId,e);
+    if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)STATE.zoom=clamp(STATE.zoom*pinch/d,.45,1.7);pinch=d;drag.sx=-999;return}
+    if(STATE.mode==='FOCUS')return;const dx=(e.clientX-drag.x)*.006,dy=(e.clientY-drag.y)*.004,dt=Math.max(8,e.timeStamp-drag.t)/1000;
+    STATE.rot.y+=dx;STATE.rot.x+=dy;STATE.vel.y=clamp(dx/dt*.6,-4,4);STATE.vel.x=clamp(dy/dt*.5,-3,3);Object.assign(drag,{x:e.clientX,y:e.clientY,t:e.timeStamp})});
+  const up=e=>{ptr.delete(e.pointerId);if(!drag)return;const tap=e.type==='pointerup'&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6;if(e.timeStamp-drag.t>90)STATE.vel.x=STATE.vel.y=0;if(!ptr.size)drag=null;
+    if(STATE.mode==='FOCUS'&&e.type==='pointerup'&&drag0&&Math.abs(e.clientX-drag0)>45){browse(e.clientX<drag0?1:-1);return}
+    if(!tap)return;if(STATE.mode==='FOCUS'){setMode('SCATTER');return}
+    ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const h=ray.intersectObjects(photoGroup.children,true)[0];if(h)triggerPhotoGrab(h.object.parent.userData.p)};
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('wheel',e=>{e.preventDefault();STATE.zoom=clamp(STATE.zoom*Math.exp(e.deltaY*.001),.45,1.7)},{passive:false});
+  // foto
+  for(const id of['file-photos','add-dock','add-manager'])$(id).addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addFiles(f)});
+  $('prev').onclick=()=>{stopSlide();browse(-1)};$('next').onclick=()=>{stopSlide();browse(1)};$('slide').onclick=toggleSlide;$('slide-start').onclick=startSlide;
+  $('bgs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.bg;if(k)chooseBg(k)});
+  $('bgcolor').value=CONFIG.bg.color;$('bgcolor').addEventListener('input',e=>{CONFIG.bg.color=e.target.value;save();later(()=>{setBackground();const c=$('bgs').querySelector('[data-bg=tinta] canvas');thumb('tinta',c)})()});
+  $('bgfloor').checked=CONFIG.bg.floor;$('bgfloor').addEventListener('change',e=>{CONFIG.bg.floor=e.target.checked;save()});
+  $('file-bg').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await toCanvas(f,2048),b=await toBlob(t.image,.86);t.dispose();await useBgPhoto(b);bgJob++;chooseBg('foto');if(!await saveMusicToDB({id:'bg',blob:b}))toast(t('Sfondo cambiato, ma questo browser non lo conserverà dopo la chiusura.'))}catch(err){console.warn(err);toast(t('Questa immagine non è leggibile: prova con JPG o PNG.'))}});
+  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+  twice('reset-look',"Ripristina l'aspetto",()=>{resetLook();toast(t('Aspetto ripristinato.'))});twice('reset-all','Cancella tutto e ricomincia',async()=>{await resetAll();toast(t("Tutto cancellato. L'albero è come nuovo."))});
+  $('gate').onclick=lightUp;$('dedica').onclick=hideDedica;$('btn-msg').onclick=()=>showDedica(false);$('btn-gift').onclick=()=>{videoNote();$('gift-dialog').showModal()};
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+  for(const[id,k]of[['g-to','to'],['g-from','from'],['g-msg','msg']]){const e=$(id);e.value=CONFIG.gift[k];e.addEventListener('input',()=>{CONFIG.gift[k]=e.value;giftUI();save()})}
+  for(const[id,k]of[['g-dark','dark'],['g-music','music']]){const e=$(id);e.checked=CONFIG.open[k];e.addEventListener('change',()=>{CONFIG.open[k]=e.checked;save()})}
+  $('g-try').onclick=()=>{$('gift-dialog').close();panel(false);goDark()};$('g-make').onclick=makeGift;$('l-make').onclick=makeLink;$('r-copy').onclick=copyLink;$('way-link').hidden=!!window.claude?.use;$('way-site').hidden=!window.claude?.use;videoNote();$('v-make').onclick=makeVideo;
+  $('r-save').onclick=async()=>{if(!ready)return;const b=$('r-save');b.disabled=true;try{const m=ready.url?await shareLink():await saveFile(ready.blob,ready.name);if(m)$('r-note').textContent=m}catch(e){$('r-note').textContent=e.message}b.disabled=false};
+  $('result').addEventListener('close',()=>{const v=$('out-video');v.pause();v.removeAttribute('src')});
+  for(const t of['pointermove','pointerdown','keydown'])addEventListener(t,()=>{if(slide.on)wakeUI()},{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(native&&playing){if(document.hidden){bgmAudio.pause();ctx?.suspend()}else hasMusic?bgmAudio.play().catch(()=>{}):ctx?.resume()}});
+  // si possono anche trascinare nella pagina o incollare
+  let over=0;addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Files')){over++;$('drop').hidden=false}});addEventListener('dragleave',()=>{if(--over<=0){over=0;$('drop').hidden=true}});
+  addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();over=0;$('drop').hidden=true;addFiles(e.dataTransfer.files)});
+  addEventListener('paste',e=>{if(e.clipboardData?.files.length)addFiles(e.clipboardData.files)});
+  $('open-manager').onclick=()=>{renderManager();$('delete-manager').showModal()};$('close-manager').onclick=()=>$('delete-manager').close();
+  $('photo-grid').addEventListener('click',async e=>{const id=e.target.closest('.delete-x')?.dataset.id;if(!id)return;removePhoto(particleSystem.find(p=>p.id===id));await deletePhotoFromDB(id);if(!particleSystem.length)createDefaultPhotos();layoutPhotos();renderManager()});
+  let capT;$('photo-grid').addEventListener('input',e=>{const p=particleSystem.find(p=>p.id===e.target.dataset.cap);if(!p)return;p.cap=e.target.value;clearTimeout(capT);const put=()=>savePhotoToDB({id:p.id,blob:p.blob,cap:p.cap});capT=setTimeout(put,300);e.target.onblur=put});
+  let sure;$('clear-all').onclick=async()=>{const b=$('clear-all');if(!sure){b.textContent=t('Tocca ancora per confermare');sure=setTimeout(()=>{sure=null;b.textContent=t('Elimina tutte')},3000);return}clearTimeout(sure);sure=null;b.textContent=t('Elimina tutte');[...particleSystem].forEach(removePhoto);await clearPhotosDB();createDefaultPhotos();layoutPhotos();renderManager()};
+  $('file-music').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;setMusic({blob:f,name:f.name});toggleMusicPlay(true);if(!await saveMusicToDB({blob:f,name:f.name}))toast(t('Il brano suona, ma questo browser non lo conserverà dopo la chiusura.'))});
+}
+function renderManager(){const mine=particleSystem.filter(p=>p.id);$('photo-grid').innerHTML=mine.map((p,i)=>`<div class="photo-item"><img class="photo-thumb" src="${p.thumb}" alt="${t('Foto {n}',{n:i+1})}"><button class="delete-x" data-id="${p.id}" aria-label="${t('Elimina la foto {n}',{n:i+1})}">×</button><input data-cap="${p.id}" maxlength="90" placeholder="${t('Didascalia')}" aria-label="${t('Didascalia della foto {n}',{n:i+1})}"></div>`).join('');mine.forEach((p,i)=>$('photo-grid').querySelectorAll('[data-cap]')[i].value=p.cap||'');$('empty-note').textContent=mine.length?'':t('Non hai ancora aggiunto foto. Ne puoi scegliere tante insieme.');$('clear-all').hidden=!mine.length}
+
+/* ================= 11. Avvio ================= */
+let loadDone;const loaded=new Promise(ok=>loadDone=ok);
+// la scritta di partenza segue la lingua; quella cambiata a mano resta com'è
+function localTitle(){if(GIFT)return;['l1','l2'].forEach((k,i)=>{if(Object.values(TITLES).some(v=>v[i]===CONFIG.text[k]))CONFIG.text[k]=TITLES[I18N.lang][i]});$('t1').value=CONFIG.text.l1;$('t2').value=CONFIG.text.l2;applyTextConfig()}
+function setLang(l){
+  if(l===I18N.lang)return;I18N.lang=l;if(GIFT)try{sessionStorage.setItem('lingua',l)}catch{}else CONFIG.lang=l;
+  I18N.paint();localTitle();relabel.forEach(f=>f());photoNote();updatePlayBtnUI();videoNote();if($('bgs').children.length)bgUI();if($('delete-manager').open)renderManager();
+  const to=CONFIG.gift.to.trim();$('gate-to').textContent=to?t('Per {x}',{x:to}):'';cjk('gate-to',to);if(STATE.focusTarget)$('browse-n').textContent=t('{a} di {b}',{a:particleSystem.indexOf(STATE.focusTarget)+1,b:particleSystem.length});save();
+}
+// riporta i valori di partenza senza sostituire gli oggetti, perché i cursori vi fanno riferimento
+function resetLook(){
+  for(const k of['text','particles','snow','interaction','bg','slide','video','open'])Object.assign(CONFIG[k],JSON.parse(JSON.stringify(DEFAULTS[k])));CONFIG.volume=DEFAULTS.volume;
+  localTitle();relabel.forEach(f=>f());$('tc').value=CONFIG.text.color;$('bgcolor').value=CONFIG.bg.color;$('bgfloor').checked=CONFIG.bg.floor;$('g-dark').checked=CONFIG.open.dark;$('g-music').checked=CONFIG.open.music;
+  bgmAudio.volume=CONFIG.volume;if(out)out.gain.value=CONFIG.volume;stopSlide();createParticles();createDust();createSnow();setBackground();bgUI();videoNote();resetRotation();setMode('TREE');save();
+}
+async function resetAll(){
+  if(playing)await toggleMusicPlay(false);[...particleSystem].forEach(removePhoto);bgPhoto=null;hasMusic=false;musicBlob=null;bgmAudio.removeAttribute('src');Object.assign(CONFIG.gift,DEFAULTS.gift);for(const k of['to','from','msg'])$('g-'+k).value='';
+  resetLook();createDefaultPhotos();layoutPhotos();updatePlayBtnUI();giftUI();await clearPhotosDB();await run('music','readwrite',s=>s.clear());
+}
+// il primo tocco chiede conferma, il secondo esegue
+const twice=(id,label,f)=>{let w;const b=$(id);b.onclick=async()=>{if(!w){b.textContent=t('Tocca ancora per confermare');w=setTimeout(()=>{w=null;b.textContent=t(label)},3500);return}clearTimeout(w);w=null;b.disabled=true;await f();b.disabled=false;b.textContent=t(label)}};
+async function init(){
+  localTitle();applyTextConfig();document.body.classList.toggle('gift',!!GIFT);if(!GIFT)document.body.classList.remove('dark');
+  try{initThree()}catch(e){console.warn(e);window.__ready=true;fail(t('Questo browser non riesce a disegnare in 3D. Prova con Chrome, Edge o Safari aggiornati.'));return}
+  setupLights();setupEnvironment();setupPostProcessing();createProps();createParticles();createDust();createSnow();createDefaultPhotos();layoutPhotos();
+  camera.position.z=CONFIG.camera.z*1.4;setQuality(SMALL?2:0);setupEvents();initDraggableTitle();updatePlayBtnUI();giftUI();panel(innerWidth>900&&!GIFT&&!CONFIG.open.dark);setMode('TREE');if(GIFT||CONFIG.open.dark)goDark();
+  window.__ready=true;$('loader').hidden=true;requestAnimationFrame(animate);
+  try{if(Date.now()-sessionStorage.getItem('cam')<25000)toast(t('Se hai dato il permesso, tocca di nuovo il pulsante con la mano per avviare la webcam.'),8000);sessionStorage.removeItem('cam')}catch{}
+  if(GIFT?.bg||GIFT?.bgBlob)try{await useBgPhoto(GIFT.bgBlob||fromDataURL(GIFT.bg));setBackground()}catch(e){console.warn(e)}
+  if(GIFT){for(const[i,p]of GIFT.photos.entries())try{await createPhoto(p.blob||fromDataURL(p.src),'g'+i,false,p.cap)}catch(e){console.warn(e)}if(!particleSystem.length)createDefaultPhotos();layoutPhotos();if(GIFT.music)setMusic({blob:GIFT.music.blob||fromDataURL(GIFT.music.src),name:GIFT.music.name});return}
+  if(document.querySelector('link[rel=manifest]')&&isSecureContext)navigator.serviceWorker?.register('sw.js').catch(()=>{});
+  await initDB();
+  const bp=await loadMusicFromDB('bg');if(bp?.blob)try{await useBgPhoto(bp.blob);if(CONFIG.bg.name==='foto')setBackground();if(!$('left-sidebar').classList.contains('panel-hidden'))bgUI()}catch(e){console.warn(e)}
+  const ps=await loadPhotosFromDB();if(Array.isArray(ps)&&ps.length){for(const p of ps){try{await createPhoto(p.blob,p.id,false,p.cap)}catch{}if(particleSystem.length%8===1)layoutPhotos()}if(!particleSystem.length)createDefaultPhotos();layoutPhotos()}
+  const ms=await loadMusicFromDB();if(ms?.blob)setMusic(ms);
+  loadDone();
+}
+init();
+Object.assign(window,{setMode,triggerPhotoGrab,readGesture,processGestures,lightUp,startSlide,makeGift,makeLink,makeVideo,videoPlan,setLang,__step:step,__state:STATE,__q:setQuality,__o:()=>({floor,shade,mirror,star,starGlow,snow,scene,renderer,composer})});
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@
  "name": "Albero di Natale",
  "short_name": "Albero",
  "lang": "it",
+ "id": "./",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
