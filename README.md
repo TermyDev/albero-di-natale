@@ -1,5 +1,7 @@
 # Albero di Natale 3D
 
+Creato da [TermyDev](https://github.com/TermyDev).
+
 Un albero di Natale interattivo da personalizzare e regalare: foto con didascalie, dedica, musica, presentazione automatica e video.
 
 **Aprilo qui: https://termydev.github.io/albero-di-natale/**

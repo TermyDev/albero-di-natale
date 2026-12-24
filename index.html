@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title data-a>Albero di Natale 3D</title>
 <meta data-a name="claude:search" content="Albero di Natale 3D interattivo da personalizzare e regalare: foto appese con didascalie, dedica, musica, accensione delle luci con un tocco, presentazione automatica, video verticale. Un abete illuminato su pavimento lucido davanti a un bosco nella nebbia. Si comanda con gesti della mano davanti alla webcam, tastiera, mouse o tocco. Christmas tree greeting card, photo slideshow, Three.js, MediaPipe Hands.">
+<meta data-a name="author" content="TermyDev">
 <meta data-a name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <link data-a rel="stylesheet" href="./vendor/fonts.css">
 <style data-a>
@@ -115,6 +116,11 @@ textarea.input-glass{min-height:96px;padding:10px 12px;resize:vertical;line-heig
 <style data-a>
 #caption{position:fixed;left:calc(var(--pad) + (100% - var(--pad))/2);top:var(--cap,80%);transform:translateX(-50%);margin:0;width:max-content;max-width:min(640px,calc(100% - 32px));text-align:center;font:italic 500 clamp(21px,2.5vw,29px)/1.2 "Cormorant Garamond",Georgia,serif;color:var(--ink);text-shadow:0 1px 10px #000;opacity:0;transition:opacity .5s;pointer-events:none;overflow-wrap:anywhere;z-index:3}
 #caption.on{opacity:1}
+#github,.source{color:var(--soft);text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+#github{position:fixed;left:16px;bottom:calc(14px + var(--sb));z-index:3;padding:0 6px}
+#github:hover,.source:hover{color:var(--gold)}
+#github svg,.source svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:700px){#github{display:none}}
 #gate{position:fixed;inset:0;z-index:15;border:0;background:radial-gradient(circle at 50% 55%,rgba(3,9,6,.15),rgba(2,6,4,.72));width:100%;display:grid;place-content:center;justify-items:center;gap:20px;transition:opacity .9s;padding:24px;text-align:center}
 #gate.gone{opacity:0;pointer-events:none}
 #gate-to{font:italic 500 clamp(34px,6vw,58px)/1.1 "Cormorant Garamond",Georgia,serif;color:var(--gold);overflow-wrap:anywhere;max-width:90vw}
@@ -129,6 +135,7 @@ textarea.input-glass{min-height:96px;padding:10px 12px;resize:vertical;line-heig
 #rec progress{width:min(320px,80vw);height:8px;accent-color:var(--gold)}
 #out-video{width:auto;max-width:100%;max-height:46vh;display:block;margin:6px auto 0;border-radius:12px;background:#000}
 </style>
+<a data-a id="github" class="ui maker" href="https://github.com/TermyDev/albero-di-natale" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Creato da TermyDev</a>
 <button data-a id="gate" hidden><span id="gate-to"></span><span id="gate-go">Tocca per accendere l'albero</span></button>
 <button data-a id="dedica" aria-label="Chiudi la dedica"></button>
 <div data-a id="rec" hidden><canvas id="rec-view" width="1080" height="1920"></canvas><div id="rec-text" role="status">Preparo il video</div><progress id="rec-bar" max="1" value="0"></progress><button class="elegant-btn" id="rec-stop">Annulla</button></div>
@@ -221,6 +228,7 @@ input[type=color]{width:100%;height:44px;padding:4px;border-radius:10px;border:1
       <li><b>H</b><span>Nasconde e mostra i comandi</span></li>
     </ul>
     <p class="note">Tieni la mano a 20-30 cm dalla webcam, con buona luce. Il video resta sul tuo dispositivo.</p>
+    <a class="source" href="https://github.com/TermyDev/albero-di-natale" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Creato da TermyDev, codice su GitHub</a>
   </div>
 </aside>
 
